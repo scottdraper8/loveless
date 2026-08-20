@@ -1,0 +1,13 @@
+{
+  "date": "2024-01-08",
+  "data": [
+    {
+      "song": "Fixture Song 1",
+      "artist": "Fixture Artist 1",
+      "this_week": 1,
+      "last_week": null,
+      "peak_position": 1,
+      "weeks_on_chart": 1
+    }
+  ]
+}

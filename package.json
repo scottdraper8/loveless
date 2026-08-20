@@ -1,0 +1,65 @@
+{
+  "name": "degeneracy-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.30.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm pipeline:ensure-local && pnpm pipeline:local-assets && vite dev",
+    "build": "pnpm pipeline:ensure-local && pnpm pipeline:worker-assets && vite build",
+    "preview": "vite preview",
+    "start": "node .output/server/index.mjs",
+    "typecheck": "pnpm pipeline:ensure-local && tsc --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "pipeline:build": "tsx pipeline/src/cli.ts build-fixture",
+    "pipeline:ingest": "tsx pipeline/src/cli.ts ingest-community",
+    "pipeline:ensure-local": "tsx pipeline/src/cli.ts ensure-local",
+    "pipeline:local-assets": "tsx pipeline/src/cli.ts prepare-local-assets",
+    "pipeline:worker-assets": "tsx pipeline/src/cli.ts prepare-worker-assets",
+    "pipeline:validate": "tsx pipeline/src/cli.ts validate",
+    "pipeline:inspect": "tsx pipeline/src/cli.ts inspect",
+    "pipeline:fetch-lyrics": "tsx pipeline/src/cli.ts fetch-lyrics",
+    "pipeline:source-dry-run": "tsx pipeline/src/cli.ts source-dry-run",
+    "cf-typegen": "wrangler types",
+    "deploy": "pnpm build && wrangler deploy"
+  },
+  "dependencies": {
+    "@duckdb/duckdb-wasm": "1.29.0",
+    "@tanstack/react-query": "5.101.4",
+    "@tanstack/react-router": "1.170.31",
+    "@tanstack/react-start": "1.168.48",
+    "echarts": "6.1.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.9",
+    "@cloudflare/vite-plugin": "1.53.0",
+    "@duckdb/node-api": "1.5.5-r.4",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "26.2.0",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "@vitejs/plugin-react": "6.0.5",
+    "jsdom": "30.0.1",
+    "tsx": "4.23.12",
+    "typescript": "6.0.2",
+    "vite": "8.2.1",
+    "vitest": "4.1.11",
+    "wrangler": "4.124.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@duckdb/node-bindings",
+      "@parcel/watcher",
+      "esbuild"
+    ]
+  }
+}
