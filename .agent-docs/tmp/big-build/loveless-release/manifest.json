@@ -2,7 +2,7 @@
   "schema_version": 1,
   "feature": "loveless-release",
   "mode": "autonomous",
-  "status": "running",
+  "status": "complete",
   "repository_root": "/var/home/scott/Repos/loveless-build",
   "base_commit": "0e5943f224c4a817e74b1c9573f2d3c4fd78fa3f",
   "base_branch": "main",
@@ -10,7 +10,7 @@
   "initial_active_worktree": "/var/home/scott/Repos/loveless",
   "integration_worktree": "/var/home/scott/Repos/loveless-build",
   "integration_worktree_clean_after_seed": true,
-  "integration_head": "a0e3066",
+  "integration_head": "5a27e642fc3ddd3dca5ba7f40f7bad063372a2cc",
   "initial_overlay": {
     "base_commit": "0e5943f224c4a817e74b1c9573f2d3c4fd78fa3f",
     "paths": {
@@ -520,14 +520,14 @@
       ],
       "estimated_agent_turns": 9,
       "risk": "critical",
-      "status": "running"
+      "status": "integrated"
     }
   ],
   "ledger": {
     "agent_turns": 65,
-    "epochs_completed": 7,
+    "epochs_completed": 8,
     "started_at": "2026-12-01T05:51:35Z",
-    "updated_at": "2026-12-01T16:30:44Z",
+    "updated_at": "2026-12-01T16:37:26Z",
     "pause_reason": null
   }
 }
