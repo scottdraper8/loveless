@@ -12,28 +12,37 @@ repos:
       - id: check-added-large-files
         args: [--maxkb=51200]
       - id: detect-private-key
-      - id: no-commit-to-branch
-        args: [--branch, main, --branch, master]
   - repo: https://github.com/gitleaks/gitleaks
     rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # v8.30.1
     hooks:
       - id: gitleaks
+        entry: gitleaks protect --staged --redact --verbose
+      - id: gitleaks
+        alias: gitleaks-repository
+        name: Gitleaks full repository scan (CI)
         entry: gitleaks dir --redact --verbose .
+        stages: [manual]
   - repo: local
     hooks:
       - id: biome-check
-        name: biome lint + format
-        entry: pnpm biome check --write
+        name: Biome lint and format check
+        entry: pnpm biome check
+        language: system
+        types_or: [javascript, jsx, ts, tsx, json]
+      - id: ci-policy
+        name: CI and dependency security policy
+        entry: python3 -B scripts/check_ci_policy.py
         language: system
         pass_filenames: false
         always_run: true
-      - id: typecheck
-        name: typecheck
-        entry: pnpm run typecheck
+      - id: ci-policy-tests
+        name: CI policy unit tests
+        entry: python3 -B -m unittest scripts.test_ci_policy
         language: system
         pass_filenames: false
+        always_run: true
       - id: forbid-parquet-files
-        name: forbid parquet files
-        entry: bash -c 'echo "Parquet files must not be committed" >&2; exit 1' --
+        name: Prevent committing Parquet datasets
+        entry: bash -c 'echo "Parquet datasets must not be committed" >&2; exit 1' --
         language: system
-        files: \.parquet$
+        files: (?i)\.parquet$

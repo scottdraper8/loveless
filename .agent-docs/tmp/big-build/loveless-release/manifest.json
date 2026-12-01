@@ -33,29 +33,134 @@
     "sha256": "edf445fd7801cfc4803c28e494192d69da916cad1391152d18f15183aedb61cf"
   },
   "requirements": [
-    {"id":"REQ-URL","acceptance":["Projects directory serves at / and Loveless at /loveless with deep links, refresh, server functions, and assets functioning."]},
-    {"id":"REQ-ARCH","acceptance":["One production TanStack Start app and Worker is the default unless implementation evidence justifies a different architecture."]},
-    {"id":"REQ-R2","acceptance":["Private R2 reads preserve byte ranges; publication is rights-gated, immutable, serialized, validated, and rollback-safe."]},
-    {"id":"REQ-DEPLOY","acceptance":["Production-only manual deploy and refresh workflows are configured without executing Cloudflare actions."]},
-    {"id":"REQ-PROD","acceptance":["No staging Worker, bucket, environment, or deploy option remains."]},
-    {"id":"REQ-PORTFOLIO","acceptance":["Root directory content is cleanly organized in this app unless a separate local repository is proven necessary."]},
-    {"id":"REQ-BARE","acceptance":["Decorative styles are removed; the functional UI uses semantic browser-default presentation."]},
-    {"id":"REQ-SCSS","acceptance":["SCSS is configured as the sole authored styling medium with only justified functional/accessibility rules."]},
-    {"id":"REQ-CHARTS","acceptance":["Apache ECharts remains with labels and accessible data alternatives."]},
-    {"id":"REQ-DATA-UX","acceptance":["Evidence, rights, coverage, denominators, uncertainty, and limitations are described without unsupported claims."]},
-    {"id":"REQ-LICENSE","acceptance":["Project code is licensed under GNU AGPL v3 with complete text and consistent SPDX notices."]},
-    {"id":"REQ-DEPS","acceptance":["Dependencies/tool versions are pinned and CI installs from the frozen lockfile."]},
-    {"id":"REQ-PRECOMMIT","acceptance":["Repository-specific pre-commit checks run locally and independently in CI."]},
-    {"id":"REQ-NOBYPASS","acceptance":["Agent policy prohibits hook bypasses/suppression shortcuts and CI enforces checks independently."]},
-    {"id":"REQ-DEPENDABOT","acceptance":["Dependabot opens security-fix PRs but no auto-merge is configured."]},
-    {"id":"REQ-HARDEN","acceptance":["GitHub workflows use SHA-pinned StepSecurity Harden-Runner with reasonable egress controls."]},
-    {"id":"REQ-SECURITY","acceptance":["Proportionate enforceable security practices are adopted from relevant references and primary guidance."]},
-    {"id":"REQ-TESTS","acceptance":["Tests discriminate project-owned behavior and avoid empty, duplicated, always-pass, or over-mocked coverage."]},
-    {"id":"REQ-TEST-METHOD","acceptance":["Mazarbul methodology is consulted and only retained with compatible terms and concise attribution."]},
-    {"id":"REQ-DOCS","acceptance":["Visitor-facing docs are plain English and written for non-technical users."]},
-    {"id":"REQ-CLEAN","acceptance":["Superseded code, stale docs, old workflows, and unused dependencies are removed without shims."]},
-    {"id":"REQ-LEGACY","acceptance":["Useful old pipeline/tests are reviewed and retained; exact obsolete local song-analysis directory is removed only after successful build verification."]},
-    {"id":"REQ-PERSIST","acceptance":["Authoritative brief and agent instructions persist; run records stay concise and verification-backed."]}
+    {
+      "id": "REQ-URL",
+      "acceptance": [
+        "Projects directory serves at / and Loveless at /loveless with deep links, refresh, server functions, and assets functioning."
+      ]
+    },
+    {
+      "id": "REQ-ARCH",
+      "acceptance": [
+        "One production TanStack Start app and Worker is the default unless implementation evidence justifies a different architecture."
+      ]
+    },
+    {
+      "id": "REQ-R2",
+      "acceptance": [
+        "Private R2 reads preserve byte ranges; publication is rights-gated, immutable, serialized, validated, and rollback-safe."
+      ]
+    },
+    {
+      "id": "REQ-DEPLOY",
+      "acceptance": [
+        "Production-only manual deploy and refresh workflows are configured without executing Cloudflare actions."
+      ]
+    },
+    {
+      "id": "REQ-PROD",
+      "acceptance": ["No staging Worker, bucket, environment, or deploy option remains."]
+    },
+    {
+      "id": "REQ-PORTFOLIO",
+      "acceptance": [
+        "Root directory content is cleanly organized in this app unless a separate local repository is proven necessary."
+      ]
+    },
+    {
+      "id": "REQ-BARE",
+      "acceptance": [
+        "Decorative styles are removed; the functional UI uses semantic browser-default presentation."
+      ]
+    },
+    {
+      "id": "REQ-SCSS",
+      "acceptance": [
+        "SCSS is configured as the sole authored styling medium with only justified functional/accessibility rules."
+      ]
+    },
+    {
+      "id": "REQ-CHARTS",
+      "acceptance": ["Apache ECharts remains with labels and accessible data alternatives."]
+    },
+    {
+      "id": "REQ-DATA-UX",
+      "acceptance": [
+        "Evidence, rights, coverage, denominators, uncertainty, and limitations are described without unsupported claims."
+      ]
+    },
+    {
+      "id": "REQ-LICENSE",
+      "acceptance": [
+        "Project code is licensed under GNU AGPL v3 with complete text and consistent SPDX notices."
+      ]
+    },
+    {
+      "id": "REQ-DEPS",
+      "acceptance": [
+        "Dependencies/tool versions are pinned and CI installs from the frozen lockfile."
+      ]
+    },
+    {
+      "id": "REQ-PRECOMMIT",
+      "acceptance": ["Repository-specific pre-commit checks run locally and independently in CI."]
+    },
+    {
+      "id": "REQ-NOBYPASS",
+      "acceptance": [
+        "Agent policy prohibits hook bypasses/suppression shortcuts and CI enforces checks independently."
+      ]
+    },
+    {
+      "id": "REQ-DEPENDABOT",
+      "acceptance": ["Dependabot opens security-fix PRs but no auto-merge is configured."]
+    },
+    {
+      "id": "REQ-HARDEN",
+      "acceptance": [
+        "GitHub workflows use SHA-pinned StepSecurity Harden-Runner with reasonable egress controls."
+      ]
+    },
+    {
+      "id": "REQ-SECURITY",
+      "acceptance": [
+        "Proportionate enforceable security practices are adopted from relevant references and primary guidance."
+      ]
+    },
+    {
+      "id": "REQ-TESTS",
+      "acceptance": [
+        "Tests discriminate project-owned behavior and avoid empty, duplicated, always-pass, or over-mocked coverage."
+      ]
+    },
+    {
+      "id": "REQ-TEST-METHOD",
+      "acceptance": [
+        "Mazarbul methodology is consulted and only retained with compatible terms and concise attribution."
+      ]
+    },
+    {
+      "id": "REQ-DOCS",
+      "acceptance": ["Visitor-facing docs are plain English and written for non-technical users."]
+    },
+    {
+      "id": "REQ-CLEAN",
+      "acceptance": [
+        "Superseded code, stale docs, old workflows, and unused dependencies are removed without shims."
+      ]
+    },
+    {
+      "id": "REQ-LEGACY",
+      "acceptance": [
+        "Useful old pipeline/tests are reviewed and retained; exact obsolete local song-analysis directory is removed only after successful build verification."
+      ]
+    },
+    {
+      "id": "REQ-PERSIST",
+      "acceptance": [
+        "Authoritative brief and agent instructions persist; run records stay concise and verification-backed."
+      ]
+    }
   ],
   "resource_envelope": {
     "max_concurrency": 3,
@@ -78,121 +183,301 @@
   ],
   "work_units": [
     {
-      "id":"u01-architecture-rights-legacy",
-      "title":"Architecture, legacy inventory, and rights contracts",
-      "requirements":["REQ-URL","REQ-ARCH","REQ-R2","REQ-PROD","REQ-PORTFOLIO","REQ-DATA-UX","REQ-PERSIST","REQ-LEGACY"],
-      "acceptance":["Define one-app route/data contracts, rights-gate states and publication effects, production-only boundary, and legacy inventory/reuse decision."],
-      "scope":["Architecture and route contracts","Rights gate states","Legacy behavior inventory","Integration ownership"],
-      "non_scope":["Legal determinations","Cloudflare resource mutation"],
-      "dependencies":[],
-      "verification_commands":["Review route, rights, and legacy contracts against the source brief"],
-      "estimated_agent_turns":5,
-      "risk":"high",
-      "status":"integrated"
+      "id": "u01-architecture-rights-legacy",
+      "title": "Architecture, legacy inventory, and rights contracts",
+      "requirements": [
+        "REQ-URL",
+        "REQ-ARCH",
+        "REQ-R2",
+        "REQ-PROD",
+        "REQ-PORTFOLIO",
+        "REQ-DATA-UX",
+        "REQ-PERSIST",
+        "REQ-LEGACY"
+      ],
+      "acceptance": [
+        "Define one-app route/data contracts, rights-gate states and publication effects, production-only boundary, and legacy inventory/reuse decision."
+      ],
+      "scope": [
+        "Architecture and route contracts",
+        "Rights gate states",
+        "Legacy behavior inventory",
+        "Integration ownership"
+      ],
+      "non_scope": ["Legal determinations", "Cloudflare resource mutation"],
+      "dependencies": [],
+      "verification_commands": [
+        "Review route, rights, and legacy contracts against the source brief"
+      ],
+      "estimated_agent_turns": 5,
+      "risk": "high",
+      "status": "integrated"
     },
     {
-      "id":"u02-ci-dependencies-security",
-      "title":"CI, dependency, and security groundwork",
-      "requirements":["REQ-DEPS","REQ-PRECOMMIT","REQ-NOBYPASS","REQ-DEPENDABOT","REQ-HARDEN","REQ-SECURITY","REQ-TESTS","REQ-PERSIST"],
-      "acceptance":["Exact versions, frozen installs, active Dependabot security PRs without auto-merge, pre-commit and independent CI gates, secrets checks, Harden-Runner, and no bypasses or blanket suppressions."],
-      "scope":["package.json","pnpm-lock.yaml",".npmrc",".github/**","pre-commit and lint configuration","agent enforcement policy"],
-      "non_scope":["Cloudflare secrets","Weakened checks"],
-      "dependencies":["u01-architecture-rights-legacy"],
-      "verification_commands":["pnpm install --frozen-lockfile","pnpm lint","pnpm typecheck","pnpm test","pre-commit run --all-files"],
-      "estimated_agent_turns":7,
-      "risk":"high",
-      "status":"running"
+      "id": "u02-ci-dependencies-security",
+      "title": "CI, dependency, and security groundwork",
+      "requirements": [
+        "REQ-DEPS",
+        "REQ-PRECOMMIT",
+        "REQ-NOBYPASS",
+        "REQ-DEPENDABOT",
+        "REQ-HARDEN",
+        "REQ-SECURITY",
+        "REQ-TESTS",
+        "REQ-PERSIST"
+      ],
+      "acceptance": [
+        "Exact versions, frozen installs, active Dependabot security PRs without auto-merge, pre-commit and independent CI gates, secrets checks, Harden-Runner, and no bypasses or blanket suppressions."
+      ],
+      "scope": [
+        "package.json",
+        "pnpm-lock.yaml",
+        ".npmrc",
+        ".github/**",
+        "pre-commit and lint configuration",
+        "agent enforcement policy"
+      ],
+      "non_scope": ["Cloudflare secrets", "Weakened checks"],
+      "dependencies": ["u01-architecture-rights-legacy"],
+      "verification_commands": [
+        "pnpm install --frozen-lockfile",
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pre-commit run --all-files"
+      ],
+      "estimated_agent_turns": 7,
+      "risk": "high",
+      "status": "running"
     },
     {
-      "id":"u03-root-directory-routes",
-      "title":"TanStack root shell and projects directory",
-      "requirements":["REQ-URL","REQ-PORTFOLIO","REQ-BARE","REQ-DOCS","REQ-CLEAN"],
-      "acceptance":["Root route serves a semantic unstyled directory linking to /loveless; root shell has a single owner; unknown paths have deliberate not-found behavior."],
-      "scope":["TanStack root shell","Projects directory route and content","Root route tests"],
-      "non_scope":["Loveless dashboard component redesign","Decorative styles"],
-      "dependencies":["u01-architecture-rights-legacy","u02-ci-dependencies-security"],
-      "verification_commands":["pnpm typecheck","pnpm build","SSR route checks for / and not-found"],
-      "estimated_agent_turns":4,
-      "risk":"moderate",
-      "status":"pending"
+      "id": "u03-root-directory-routes",
+      "title": "TanStack root shell and projects directory",
+      "requirements": ["REQ-URL", "REQ-PORTFOLIO", "REQ-BARE", "REQ-DOCS", "REQ-CLEAN"],
+      "acceptance": [
+        "Root route serves a semantic unstyled directory linking to /loveless; root shell has a single owner; unknown paths have deliberate not-found behavior."
+      ],
+      "scope": ["TanStack root shell", "Projects directory route and content", "Root route tests"],
+      "non_scope": ["Loveless dashboard component redesign", "Decorative styles"],
+      "dependencies": ["u01-architecture-rights-legacy", "u02-ci-dependencies-security"],
+      "verification_commands": [
+        "pnpm typecheck",
+        "pnpm build",
+        "SSR route checks for / and not-found"
+      ],
+      "estimated_agent_turns": 4,
+      "risk": "moderate",
+      "status": "pending"
     },
     {
-      "id":"u04-rights-pipeline-behavior-tests",
-      "title":"Rights-gated pipeline and behavioral acceptance tests",
-      "requirements":["REQ-R2","REQ-DATA-UX","REQ-TESTS","REQ-TEST-METHOD","REQ-CLEAN","REQ-LEGACY"],
-      "acceptance":["Rights closure or invalid input cannot create/promote data; source freshness/contracts are tested; missing lyrics abstain; weekly exposure and annual song estimands differ correctly; quality/schema/count/coverage/checksum invariants are tested; fixtures cover valid and key invalid cases."],
-      "scope":["pipeline/**","data schemas","fixtures/tests","release validation"],
-      "non_scope":["Obtaining rights","Lyrics acquisition","Scraping or unauthorized publication"],
-      "dependencies":["u01-architecture-rights-legacy","u02-ci-dependencies-security"],
-      "verification_commands":["pnpm test","pnpm pipeline:validate","Artifact scan for lyric text"],
-      "estimated_agent_turns":11,
-      "risk":"high",
-      "status":"pending"
+      "id": "u04-rights-pipeline-behavior-tests",
+      "title": "Rights-gated pipeline and behavioral acceptance tests",
+      "requirements": [
+        "REQ-R2",
+        "REQ-DATA-UX",
+        "REQ-TESTS",
+        "REQ-TEST-METHOD",
+        "REQ-CLEAN",
+        "REQ-LEGACY"
+      ],
+      "acceptance": [
+        "Rights closure or invalid input cannot create/promote data; source freshness/contracts are tested; missing lyrics abstain; weekly exposure and annual song estimands differ correctly; quality/schema/count/coverage/checksum invariants are tested; fixtures cover valid and key invalid cases."
+      ],
+      "scope": ["pipeline/**", "data schemas", "fixtures/tests", "release validation"],
+      "non_scope": [
+        "Obtaining rights",
+        "Lyrics acquisition",
+        "Scraping or unauthorized publication"
+      ],
+      "dependencies": ["u01-architecture-rights-legacy", "u02-ci-dependencies-security"],
+      "verification_commands": [
+        "pnpm test",
+        "pnpm pipeline:validate",
+        "Artifact scan for lyric text"
+      ],
+      "estimated_agent_turns": 11,
+      "risk": "high",
+      "status": "pending"
     },
     {
-      "id":"u05-private-r2-endpoint-publisher",
-      "title":"Private R2 endpoint and serialized publisher",
-      "requirements":["REQ-R2","REQ-ARCH","REQ-TESTS","REQ-SECURITY"],
-      "acceptance":["Private allowlisted R2 endpoint correctly serves 200/206/304/416 and HEAD; no browser full-file fallback; immutable serialized publication switches manifest only after rights/artifact validation and retains rollback."],
-      "scope":["Worker data endpoint","R2 binding","Publisher and promotion logic","Mock-R2 behavior tests"],
-      "non_scope":["Creating/configuring Cloudflare resources","Credentials","DNS or deployment"],
-      "dependencies":["u01-architecture-rights-legacy","u02-ci-dependencies-security","u04-rights-pipeline-behavior-tests"],
-      "verification_commands":["Worker-local R2 contract tests for ranges, validators, rights gate, concurrency, failure preservation, and rollback"],
-      "estimated_agent_turns":10,
-      "risk":"critical",
-      "status":"pending"
+      "id": "u05-private-r2-endpoint-publisher",
+      "title": "Private R2 endpoint and serialized publisher",
+      "requirements": ["REQ-R2", "REQ-ARCH", "REQ-TESTS", "REQ-SECURITY"],
+      "acceptance": [
+        "Private allowlisted R2 endpoint correctly serves 200/206/304/416 and HEAD; no browser full-file fallback; immutable serialized publication switches manifest only after rights/artifact validation and retains rollback."
+      ],
+      "scope": [
+        "Worker data endpoint",
+        "R2 binding",
+        "Publisher and promotion logic",
+        "Mock-R2 behavior tests"
+      ],
+      "non_scope": [
+        "Creating/configuring Cloudflare resources",
+        "Credentials",
+        "DNS or deployment"
+      ],
+      "dependencies": [
+        "u01-architecture-rights-legacy",
+        "u02-ci-dependencies-security",
+        "u04-rights-pipeline-behavior-tests"
+      ],
+      "verification_commands": [
+        "Worker-local R2 contract tests for ranges, validators, rights gate, concurrency, failure preservation, and rollback"
+      ],
+      "estimated_agent_turns": 10,
+      "risk": "critical",
+      "status": "pending"
     },
     {
-      "id":"u06-loveless-dashboard-routes",
-      "title":"Loveless routes and bare dashboard UI",
-      "requirements":["REQ-URL","REQ-BARE","REQ-SCSS","REQ-CHARTS","REQ-DATA-UX","REQ-TESTS"],
-      "acceptance":["/loveless and child routes work; first view avoids WASM/Parquet; detail queries use ranges; filters validate; stale data is not shown as current; ECharts has accessible alternatives; closed-rights state is accurate; SCSS is sole authored style medium with no decoration or full-file fallback."],
-      "scope":["Loveless route subtree","Dashboard components","DuckDB client/query behavior","SCSS","Browser tests"],
-      "non_scope":["Root shell ownership","Decorative redesign","Lyrics or unauthorized claims"],
-      "dependencies":["u01-architecture-rights-legacy","u02-ci-dependencies-security","u03-root-directory-routes","u04-rights-pipeline-behavior-tests","u05-private-r2-endpoint-publisher"],
-      "verification_commands":["pnpm typecheck","pnpm test","pnpm build","Browser checks for /loveless, deep links, no-data, and network range behavior"],
-      "estimated_agent_turns":11,
-      "risk":"high",
-      "status":"pending"
+      "id": "u06-loveless-dashboard-routes",
+      "title": "Loveless routes and bare dashboard UI",
+      "requirements": ["REQ-URL", "REQ-BARE", "REQ-SCSS", "REQ-CHARTS", "REQ-DATA-UX", "REQ-TESTS"],
+      "acceptance": [
+        "/loveless and child routes work; first view avoids WASM/Parquet; detail queries use ranges; filters validate; stale data is not shown as current; ECharts has accessible alternatives; closed-rights state is accurate; SCSS is sole authored style medium with no decoration or full-file fallback."
+      ],
+      "scope": [
+        "Loveless route subtree",
+        "Dashboard components",
+        "DuckDB client/query behavior",
+        "SCSS",
+        "Browser tests"
+      ],
+      "non_scope": ["Root shell ownership", "Decorative redesign", "Lyrics or unauthorized claims"],
+      "dependencies": [
+        "u01-architecture-rights-legacy",
+        "u02-ci-dependencies-security",
+        "u03-root-directory-routes",
+        "u04-rights-pipeline-behavior-tests",
+        "u05-private-r2-endpoint-publisher"
+      ],
+      "verification_commands": [
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm build",
+        "Browser checks for /loveless, deep links, no-data, and network range behavior"
+      ],
+      "estimated_agent_turns": 11,
+      "risk": "high",
+      "status": "pending"
     },
     {
-      "id":"u07-license-user-docs-cleanup",
-      "title":"AGPL licensing, user docs, and stale-guidance cleanup",
-      "requirements":["REQ-LICENSE","REQ-DATA-UX","REQ-TEST-METHOD","REQ-DOCS","REQ-CLEAN","REQ-PERSIST"],
-      "acceptance":["AGPL-3 license and SPDX notices; plain-English visitor documentation matches evidence and limits; stale staging/GitHub Pages guidance removed; no unlicensed Mazarbul text copied."],
-      "scope":["LICENSE/notices","README and visitor help","Methodology","AGENTS.md and technical docs"],
-      "non_scope":["Relicensing third-party material","Granting data rights"],
-      "dependencies":["u01-architecture-rights-legacy","u03-root-directory-routes","u04-rights-pipeline-behavior-tests","u06-loveless-dashboard-routes"],
-      "verification_commands":["SPDX/license checks","Documentation link checks","Search for stale paths/staging and misleading claims"],
-      "estimated_agent_turns":6,
-      "risk":"high",
-      "status":"pending"
+      "id": "u07-license-user-docs-cleanup",
+      "title": "AGPL licensing, user docs, and stale-guidance cleanup",
+      "requirements": [
+        "REQ-LICENSE",
+        "REQ-DATA-UX",
+        "REQ-TEST-METHOD",
+        "REQ-DOCS",
+        "REQ-CLEAN",
+        "REQ-PERSIST"
+      ],
+      "acceptance": [
+        "AGPL-3 license and SPDX notices; plain-English visitor documentation matches evidence and limits; stale staging/GitHub Pages guidance removed; no unlicensed Mazarbul text copied."
+      ],
+      "scope": [
+        "LICENSE/notices",
+        "README and visitor help",
+        "Methodology",
+        "AGENTS.md and technical docs"
+      ],
+      "non_scope": ["Relicensing third-party material", "Granting data rights"],
+      "dependencies": [
+        "u01-architecture-rights-legacy",
+        "u03-root-directory-routes",
+        "u04-rights-pipeline-behavior-tests",
+        "u06-loveless-dashboard-routes"
+      ],
+      "verification_commands": [
+        "SPDX/license checks",
+        "Documentation link checks",
+        "Search for stale paths/staging and misleading claims"
+      ],
+      "estimated_agent_turns": 6,
+      "risk": "high",
+      "status": "pending"
     },
     {
-      "id":"u08-production-workflows",
-      "title":"Production-only validation, publication, and deploy workflows",
-      "requirements":["REQ-DEPLOY","REQ-PROD","REQ-R2","REQ-SECURITY","REQ-URL","REQ-CLEAN"],
-      "acceptance":["Non-publishing local/CI validation is separated from rights-gated manual production publication/deploy; serial promotion preserves the active manifest on failure; no staging config/options or PR credentials."],
-      "scope":["GitHub workflows","Wrangler config","Deployment handoff docs"],
-      "non_scope":["Executing workflows","Secrets","Cloudflare resources","DNS or deployment"],
-      "dependencies":["u02-ci-dependencies-security","u04-rights-pipeline-behavior-tests","u05-private-r2-endpoint-publisher","u07-license-user-docs-cleanup"],
-      "verification_commands":["Workflow YAML/lint","Static trigger/rights/concurrency/staging/action-pin/permission checks","Mock-only release dry run"],
-      "estimated_agent_turns":7,
-      "risk":"critical",
-      "status":"pending"
+      "id": "u08-production-workflows",
+      "title": "Production-only validation, publication, and deploy workflows",
+      "requirements": ["REQ-DEPLOY", "REQ-PROD", "REQ-R2", "REQ-SECURITY", "REQ-URL", "REQ-CLEAN"],
+      "acceptance": [
+        "Non-publishing local/CI validation is separated from rights-gated manual production publication/deploy; serial promotion preserves the active manifest on failure; no staging config/options or PR credentials."
+      ],
+      "scope": ["GitHub workflows", "Wrangler config", "Deployment handoff docs"],
+      "non_scope": ["Executing workflows", "Secrets", "Cloudflare resources", "DNS or deployment"],
+      "dependencies": [
+        "u02-ci-dependencies-security",
+        "u04-rights-pipeline-behavior-tests",
+        "u05-private-r2-endpoint-publisher",
+        "u07-license-user-docs-cleanup"
+      ],
+      "verification_commands": [
+        "Workflow YAML/lint",
+        "Static trigger/rights/concurrency/staging/action-pin/permission checks",
+        "Mock-only release dry run"
+      ],
+      "estimated_agent_turns": 7,
+      "risk": "critical",
+      "status": "pending"
     },
     {
-      "id":"u09-independent-release-review-legacy-cleanup",
-      "title":"Independent integration/release review and conditional legacy cleanup",
-      "requirements":["REQ-URL","REQ-ARCH","REQ-R2","REQ-DEPLOY","REQ-PROD","REQ-PORTFOLIO","REQ-BARE","REQ-SCSS","REQ-CHARTS","REQ-DATA-UX","REQ-LICENSE","REQ-DEPS","REQ-PRECOMMIT","REQ-NOBYPASS","REQ-DEPENDABOT","REQ-HARDEN","REQ-SECURITY","REQ-TESTS","REQ-TEST-METHOD","REQ-DOCS","REQ-CLEAN","REQ-LEGACY","REQ-PERSIST"],
-      "acceptance":["All requirements are evidenced and required checks pass; high-risk route/R2/workflow changes independently reviewed; exact six-path overlay reviewed; only then remove and confirm absent exact local path /var/home/scott/Repos/song-analysis; no remote repository or other path is touched."],
-      "scope":["Whole integrated diff","Independent behavioral/security review","Exact authorized local cleanup after verification"],
-      "non_scope":["Other path deletion","Cloudflare/DNS/secrets","Deploy/push/remote creation"],
-      "dependencies":["u01-architecture-rights-legacy","u02-ci-dependencies-security","u03-root-directory-routes","u04-rights-pipeline-behavior-tests","u05-private-r2-endpoint-publisher","u06-loveless-dashboard-routes","u07-license-user-docs-cleanup","u08-production-workflows"],
-      "verification_commands":["Full CI-equivalent suite","Browser route/data smoke tests","R2 range/promotion negatives","Staging-reference search","Diff review"],
-      "estimated_agent_turns":9,
-      "risk":"critical",
-      "status":"pending"
+      "id": "u09-independent-release-review-legacy-cleanup",
+      "title": "Independent integration/release review and conditional legacy cleanup",
+      "requirements": [
+        "REQ-URL",
+        "REQ-ARCH",
+        "REQ-R2",
+        "REQ-DEPLOY",
+        "REQ-PROD",
+        "REQ-PORTFOLIO",
+        "REQ-BARE",
+        "REQ-SCSS",
+        "REQ-CHARTS",
+        "REQ-DATA-UX",
+        "REQ-LICENSE",
+        "REQ-DEPS",
+        "REQ-PRECOMMIT",
+        "REQ-NOBYPASS",
+        "REQ-DEPENDABOT",
+        "REQ-HARDEN",
+        "REQ-SECURITY",
+        "REQ-TESTS",
+        "REQ-TEST-METHOD",
+        "REQ-DOCS",
+        "REQ-CLEAN",
+        "REQ-LEGACY",
+        "REQ-PERSIST"
+      ],
+      "acceptance": [
+        "All requirements are evidenced and required checks pass; high-risk route/R2/workflow changes independently reviewed; exact six-path overlay reviewed; only then remove and confirm absent exact local path /var/home/scott/Repos/song-analysis; no remote repository or other path is touched."
+      ],
+      "scope": [
+        "Whole integrated diff",
+        "Independent behavioral/security review",
+        "Exact authorized local cleanup after verification"
+      ],
+      "non_scope": ["Other path deletion", "Cloudflare/DNS/secrets", "Deploy/push/remote creation"],
+      "dependencies": [
+        "u01-architecture-rights-legacy",
+        "u02-ci-dependencies-security",
+        "u03-root-directory-routes",
+        "u04-rights-pipeline-behavior-tests",
+        "u05-private-r2-endpoint-publisher",
+        "u06-loveless-dashboard-routes",
+        "u07-license-user-docs-cleanup",
+        "u08-production-workflows"
+      ],
+      "verification_commands": [
+        "Full CI-equivalent suite",
+        "Browser route/data smoke tests",
+        "R2 range/promotion negatives",
+        "Staging-reference search",
+        "Diff review"
+      ],
+      "estimated_agent_turns": 9,
+      "risk": "critical",
+      "status": "pending"
     }
   ],
   "ledger": {
