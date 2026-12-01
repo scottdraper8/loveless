@@ -13,6 +13,7 @@ Before planning or changing this repository, read [`.agent-docs/loveless-build-b
 - Remove superseded code and stale guidance instead of retaining dead implementations or compatibility shims.
 - User-facing documentation must use plain English for non-technical readers; keep technical agent policy here and in `.agent-docs/`.
 - Treat tests as evidence of project-owned behavior, not as a coverage-count exercise. Follow the testing standard in the build brief and retain the Mazarbul methodology only as concise, attributed, license-compatible guidance.
+- For dependency/tooling review, use the initialized `unstale` integration in personal mode with model inference disabled. Review reports manually; do not auto-upgrade. Never use an unverified catalog URL, enable shared ledger mode, or commit personal decisions/review context. See `REQ-UNSTALE` in the build brief for metadata-disclosure constraints.
 
 ## Big-build persistence
 

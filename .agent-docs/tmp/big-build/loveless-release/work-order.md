@@ -1,6 +1,6 @@
 # Big-build work order: Loveless production release readiness
 
-**Authority:** User build brief at `.agent-docs/loveless-build-brief.md` (all 23 `REQ-*` IDs).  
+**Authority:** User build brief at `.agent-docs/loveless-build-brief.md` (all 24 `REQ-*` IDs).
 **Mode:** Autonomous.  
 **Target:** One TanStack Start application and one production Cloudflare Worker. `/` is the projects directory; `/loveless` and its child routes are the dashboard. No separate `portfolio` repository unless implementation evidence justifies one.  
 **External boundary:** Do not create/configure Cloudflare resources, change DNS, create tokens, configure GitHub secrets, deploy, create a remote, or push code. The user performs Cloudflare wiring. No staging environment or deploy option.
@@ -11,7 +11,7 @@ The old local `/var/home/scott/Repos/song-analysis` tree was compared read-only 
 
 ## Scope and requirements
 
-The work covers every requirement in the authoritative brief: `REQ-URL`, `REQ-ARCH`, `REQ-R2`, `REQ-DEPLOY`, `REQ-PROD`, `REQ-PORTFOLIO`, `REQ-BARE`, `REQ-SCSS`, `REQ-CHARTS`, `REQ-DATA-UX`, `REQ-LICENSE`, `REQ-DEPS`, `REQ-PRECOMMIT`, `REQ-NOBYPASS`, `REQ-DEPENDABOT`, `REQ-HARDEN`, `REQ-SECURITY`, `REQ-TESTS`, `REQ-TEST-METHOD`, `REQ-DOCS`, `REQ-CLEAN`, `REQ-LEGACY`, and `REQ-PERSIST`.
+The work covers every requirement in the authoritative brief: `REQ-URL`, `REQ-ARCH`, `REQ-R2`, `REQ-DEPLOY`, `REQ-PROD`, `REQ-PORTFOLIO`, `REQ-BARE`, `REQ-SCSS`, `REQ-CHARTS`, `REQ-DATA-UX`, `REQ-LICENSE`, `REQ-DEPS`, `REQ-UNSTALE`, `REQ-PRECOMMIT`, `REQ-NOBYPASS`, `REQ-DEPENDABOT`, `REQ-HARDEN`, `REQ-SECURITY`, `REQ-TESTS`, `REQ-TEST-METHOD`, `REQ-DOCS`, `REQ-CLEAN`, `REQ-LEGACY`, and `REQ-PERSIST`.
 
 Rights are a fail-closed release invariant. No public chart dataset or lyric-derived claim may be generated, uploaded, promoted, or deployed without documented permission for that source and use. With rights absent, local source-health/validation may run only if source terms permit; public publication and deployment remain disabled and the active manifest remains unchanged. Never emit lyrics.
 
@@ -89,20 +89,29 @@ Rights are a fail-closed release invariant. No public chart dataset or lyric-der
 - **Verification:** Workflow/YAML checks for triggers, separation/order, rights gate, serialization, absence of staging, permissions, action pins; mock-only dry run.
 - **Risk/estimate:** Very high; 5–7 Luna turns.
 
+### U10 — Personal Unstale setup and dependency review
+- **Requirements:** `REQ-UNSTALE`, `REQ-DEPS`, `REQ-DEPENDABOT`, `REQ-CLEAN`, `REQ-PERSIST`.
+- **Acceptance:** Initialize the locally available, exact-reported Unstale CLI using personal mode and no release-note inference. Use an official catalog/service source verified from primary documentation; do not guess URLs or create a local unsigned catalog. Run a useful report/advisory review against the final pinned dependency/tool set and record only concise, non-personal findings. Review any recommendation manually; make no automatic upgrades or PRs. Verify the documented metadata flow before setup, keep personal ledger/context out of Git, and remove unused generated agent-specific hooks/integrations while retaining only artifacts useful to this project.
+- **Scope/files:** `.unstale/**`, generated agent skill/integration files, `AGENTS.md`, and concise dependency-review guidance; inspect existing paths before writing.
+- **Non-scope:** Shared decision ledger, optional shared-coverage contributions, release-note model providers, code/path/secret disclosure, automatic package changes, or adding an unreviewed project dependency.
+- **Dependencies:** U01.
+- **Verification:** Check exact CLI version; validate resulting config and Git visibility; run `unstale status`, `unstale advisories`, and the appropriate deterministic digest/review commands with inference disabled against the current pinned dependency set; confirm no generated personal state is tracked. U09 repeats the review against the final integrated dependency set.
+- **Risk/estimate:** Moderate; 4 Luna turns.
+
 ### U09 — Independent integration/release review and legacy cleanup
-- **Requirements:** all 23 requirements, with `REQ-LEGACY` explicit.
+- **Requirements:** all 24 requirements, with `REQ-LEGACY` and `REQ-UNSTALE` explicit.
 - **Acceptance:** Every requirement is evidenced; required checks pass; high-risk routing/R2/workflow changes independently reviewed; exact six-file overlay and actual diff are checked. Only after completion and successful verification, remove and confirm absent exactly `/var/home/scott/Repos/song-analysis`; do not change any remote repository or any other path.
 - **Scope:** Whole-build diff and behavioral review; conditional authorized local cleanup only.
 - **Non-scope:** Other cleanup, changing active `main`, Cloudflare/DNS/secrets, deployment, push, remote creation.
-- **Dependencies:** U01–U08.
-- **Verification:** Full CI-equivalent checks; route/browser tests; range/promotion negatives; staging-reference search; record verification before exact-path cleanup.
+- **Dependencies:** U01–U08 and U10.
+- **Verification:** Full CI-equivalent checks; route/browser tests; range/promotion negatives; staging-reference search; repeat Unstale status/advisory review against final dependency pins; record verification before exact-path cleanup.
 - **Risk/estimate:** Very high; 6–9 Luna turns.
 
-**DAG:** `U01 → U02 → {U03, U04}; U04 → U05; {U03, U04, U05} → U06; {U01, U03, U04, U06} → U07; {U02, U04, U05, U07} → U08; {U01…U08} → U09`. U03/U04 may run in parallel after U02; honor file ownership.
+**DAG:** `U01 → {U02, U10}; U02 → {U03, U04}; U04 → U05; {U03, U04, U05} → U06; {U01, U03, U04, U06} → U07; {U02, U04, U05, U07} → U08; {U01…U08, U10} → U09`. U03/U04 may run in parallel after U02; U10 may proceed independently after U01; honor file ownership.
 
 ## Resource envelope
 
-Maximum concurrency: 3 Luna agents. Estimated total: 53–74 Luna turns including bounded fixes and independent reviews. Allow up to two focused revision cycles per high-risk unit. Replan only if source rights, a material architectural defect, or actual effort materially expands the authorized scope.
+Maximum concurrency: 3 Luna agents. Estimated total: 57–78 Luna turns including bounded fixes and independent reviews. Allow up to two focused revision cycles per high-risk unit. Replan only if source rights, a material architectural defect, or actual effort materially expands the authorized scope.
 
 ## Build-branch safety
 
