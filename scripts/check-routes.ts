@@ -40,6 +40,10 @@ try {
   assert(directory.response.status === 200, `GET / returned ${directory.response.status}`)
   assert(directory.html.includes('<h1>Projects directory</h1>'), 'GET / did not SSR the directory')
   assert(directory.html.includes('href="/loveless"'), 'Directory link to /loveless is missing')
+  assert(
+    directory.html.includes('href="/source.tar.gz"'),
+    'Footer link to /source.tar.gz is missing',
+  )
 
   const dashboard = await request('/loveless')
   assert(dashboard.response.status === 200, `GET /loveless returned ${dashboard.response.status}`)

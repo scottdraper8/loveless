@@ -11,6 +11,7 @@ node_modules/
 .wrangler/
 dist/
 public/vendor/duckdb/
+public/source.tar.gz
 
 # Test and coverage output
 coverage/

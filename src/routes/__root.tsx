@@ -30,7 +30,8 @@ function RootDocument() {
             Copyright © 2026 Scott Draper. Loveless software is licensed under the GNU Affero
             General Public License version 3. You may share and change it under that license. The
             software comes without warranty.{' '}
-            <a href="https://www.gnu.org/licenses/agpl-3.0.html">Read the license</a>.
+            <a href="https://www.gnu.org/licenses/agpl-3.0.html">Read the license</a>.{' '}
+            <a href="/source.tar.gz">Source code</a>.
           </p>
         </footer>
         <Scripts />
