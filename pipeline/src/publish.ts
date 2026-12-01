@@ -32,7 +32,8 @@ export async function publishDataset(
   const outputDirectory = resolve(options.outputDirectory ?? releaseRoot)
   await assertPublicationRights(Object.keys(quality.sourceCounts), options.rightsRecordPath)
 
-  const datasetVersion = options.datasetVersion ?? `dataset-${hashRows(rows).slice(0, 16)}`
+  const datasetVersion =
+    options.datasetVersion ?? `dataset-${hashRows(rows).slice(0, 16)}-${randomUUID()}`
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(datasetVersion)) {
     throw new Error('Dataset version must be a safe single path segment')
   }

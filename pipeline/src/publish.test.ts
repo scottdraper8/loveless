@@ -145,6 +145,43 @@ describe('rights-gated dataset publication', () => {
     )
   })
 
+  it('creates a new immutable release for repeated identical rows', async () => {
+    temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-repeated-refresh-'))
+    const outputDirectory = join(temporaryRoot, 'release-root')
+    const rightsRecordPath = join(temporaryRoot, 'rights.json')
+    await writeFile(
+      rightsRecordPath,
+      JSON.stringify({
+        schemaVersion: 1,
+        sources: [
+          {
+            name: 'billboard-fixture',
+            status: 'permitted',
+            evidenceUrl: 'https://example.test/repeated-refresh-rights',
+            reviewedAt: '2026-01-01T00:00:00.000Z',
+            permittedUses: ['acquire', 'transform', 'analyze', 'public-distribution'],
+          },
+        ],
+      }),
+    )
+
+    const first = await publishDataset(rows, { outputDirectory, rightsRecordPath })
+    const firstParquetPath = join(
+      outputDirectory,
+      first.files.find((file) => file.name === 'song_analysis.parquet')!.path,
+    )
+    const firstParquet = await readFile(firstParquetPath)
+    const second = await publishDataset(rows, { outputDirectory, rightsRecordPath })
+
+    expect(second.datasetVersion).not.toBe(first.datasetVersion)
+    expect(await readFile(firstParquetPath)).toEqual(firstParquet)
+    await verifyManifestFiles(first, outputDirectory)
+    await verifyManifestFiles(second, outputDirectory)
+    expect(JSON.parse(await readFile(join(outputDirectory, 'manifest.json'), 'utf8'))).toEqual(
+      second,
+    )
+  })
+
   it('keeps the prior manifest active when a validated release cannot be finalized', async () => {
     temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-release-failure-'))
     const outputDirectory = join(temporaryRoot, 'release-root')
