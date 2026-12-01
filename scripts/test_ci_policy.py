@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import yaml
+
 from scripts.check_ci_policy import CI_GATES, validate
 
 
@@ -43,6 +45,88 @@ jobs:
       - run: pnpm build
       - run: pnpm pipeline:validate
       - run: pnpm audit --audit-level=high
+""",
+            encoding="utf-8",
+        )
+        (self.root / ".github" / "workflows" / "deploy.yml").write_text(
+            """name: Deploy
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: loveless-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@0123456789abcdef0123456789abcdef01234567
+        with:
+          egress-policy: block
+          allowed-endpoints: github.com:443
+      - name: Validate pipeline release state
+        run: pnpm pipeline:validate
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test
+        run: pnpm test
+      - name: Create source archive for this commit
+        env:
+          DEPLOY_COMMIT: ${{ github.sha }}
+        run: git archive --format=tar.gz --output=public/source.tar.gz "$DEPLOY_COMMIT"
+      - name: Build application
+        run: pnpm build
+      - name: Deploy Worker
+        run: pnpm wrangler deploy --env production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+""",
+            encoding="utf-8",
+        )
+        (self.root / ".github" / "workflows" / "refresh-data.yml").write_text(
+            """name: Publish data
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: loveless-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@0123456789abcdef0123456789abcdef01234567
+        with:
+          egress-policy: block
+          allowed-endpoints: github.com:443
+      - name: Require source rights record
+        run: test -s pipeline/rights.json
+      - name: Build rights-approved candidate
+        run: pnpm pipeline:ingest
+      - name: Require a generated release candidate
+        run: test -s .cache/loveless-data/manifest.json
+      - name: Validate release candidate
+        run: pnpm pipeline:validate
+      - name: Require the production R2 bucket
+        run: test "$R2_BUCKET_NAME" = "loveless-data"
+        env:
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      - name: Publish immutable release and promote active pointer
+        run: pnpm pipeline:publish-r2
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 """,
             encoding="utf-8",
         )
@@ -95,8 +179,10 @@ updates:
         (self.root / "wrangler.jsonc").write_text(
             json.dumps(
                 {
+                    "name": "song-analysis",
                     "env": {
                         "production": {
+                            "name": "song-analysis",
                             "r2_buckets": [{"binding": "DATA", "bucket_name": "loveless-data"}]
                         }
                     }
@@ -180,6 +266,85 @@ jobs:
             encoding="utf-8",
         )
         self.assertTrue(any("production must bind R2 bucket loveless-data as DATA" in issue for issue in validate(self.root)))
+
+    def _rewrite_workflow(self, name: str, mutate) -> None:
+        path = self.root / ".github" / "workflows" / name
+        workflow = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+        mutate(workflow)
+        path.write_text(yaml.safe_dump(workflow, sort_keys=False), encoding="utf-8")
+
+    def test_production_workflows_are_manual_branch_guarded_and_serialized(self) -> None:
+        self._rewrite_workflow(
+            "deploy.yml",
+            lambda workflow: workflow["on"].update({"push": {"branches": ["main"]}}),
+        )
+        self.assertTrue(any("trigger only by workflow_dispatch" in issue for issue in validate(self.root)))
+
+        self._rewrite_workflow(
+            "deploy.yml", lambda workflow: workflow["jobs"]["deploy"].update({"if": "always()"})
+        )
+        self.assertTrue(any("restricted to refs/heads/main" in issue for issue in validate(self.root)))
+        self._rewrite_workflow(
+            "refresh-data.yml",
+            lambda workflow: workflow["jobs"]["publish"].update({"environment": "staging"}),
+        )
+        self.assertTrue(any("protected production environment" in issue for issue in validate(self.root)))
+        self._rewrite_workflow(
+            "refresh-data.yml",
+            lambda workflow: workflow["concurrency"].update({"cancel-in-progress": "true"}),
+        )
+        self.assertTrue(any("non-cancelling loveless-production" in issue for issue in validate(self.root)))
+
+    def test_production_rights_validation_bucket_and_source_archive_gates_are_discriminating(self) -> None:
+        self._rewrite_workflow(
+            "refresh-data.yml",
+            lambda workflow: workflow["jobs"]["publish"]["steps"].remove(
+                next(
+                    step
+                    for step in workflow["jobs"]["publish"]["steps"]
+                    if step.get("name") == "Require source rights record"
+                )
+            ),
+        )
+        self.assertTrue(any("missing required production steps" in issue for issue in validate(self.root)))
+
+        self._rewrite_workflow(
+            "refresh-data.yml",
+            lambda workflow: next(
+                step
+                for step in workflow["jobs"]["publish"]["steps"]
+                if step.get("name") == "Require the production R2 bucket"
+            ).update({"run": 'test "$R2_BUCKET_NAME" = "another-bucket"'}),
+        )
+        self.assertTrue(any("checked against loveless-data" in issue for issue in validate(self.root)))
+
+        def publish_before_validation(workflow):
+            steps = workflow["jobs"]["publish"]["steps"]
+            publish = next(step for step in steps if step.get("name") == "Publish immutable release and promote active pointer")
+            steps.remove(publish)
+            steps.insert(2, publish)
+
+        self._rewrite_workflow("refresh-data.yml", publish_before_validation)
+        self.assertTrue(any("rights and candidate validation must precede R2 publication" in issue for issue in validate(self.root)))
+
+        def build_before_archive(workflow):
+            steps = workflow["jobs"]["deploy"]["steps"]
+            archive = next(step for step in steps if step.get("name") == "Create source archive for this commit")
+            steps.remove(archive)
+            build_index = next(i for i, step in enumerate(steps) if step.get("name") == "Build application")
+            steps.insert(build_index + 1, archive)
+
+        self._rewrite_workflow("deploy.yml", build_before_archive)
+        self.assertTrue(any("validation and source archive must precede" in issue for issue in validate(self.root)))
+
+        deploy_path = self.root / ".github" / "workflows" / "deploy.yml"
+        deploy_path.write_text(
+            deploy_path.read_text(encoding="utf-8").replace(
+                'git archive --format=tar.gz --output=public/source.tar.gz "$DEPLOY_COMMIT"',
+                'cp stale.tar.gz public/source.tar.gz',
+            ), encoding="utf-8",
+        )
+        self.assertTrue(any("source archive must use git archive" in issue for issue in validate(self.root)))
 
     def test_rejects_normal_stage_for_full_repository_secret_scan(self) -> None:
         hooks = self.root / ".pre-commit-config.yaml"

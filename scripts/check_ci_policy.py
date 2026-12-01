@@ -11,6 +11,8 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 ACTION_SHA = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}(?:\s+#.*)?$")
 SEMVER_IDENTIFIER = r"(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
 SEMVER = re.compile(
@@ -26,6 +28,153 @@ CI_GATES = {
     "pipeline validation": "pnpm pipeline:validate",
     "dependency audit": "pnpm audit --audit-level=high",
 }
+PRODUCTION_WORKFLOWS = {
+    "deploy.yml": {
+        "job": "deploy",
+        "required_steps": [
+            "Lint",
+            "Typecheck",
+            "Test",
+            "Validate pipeline release state",
+            "Create source archive for this commit",
+            "Build application",
+            "Deploy Worker",
+        ],
+    },
+    "refresh-data.yml": {
+        "job": "publish",
+        "required_steps": [
+            "Require source rights record",
+            "Build rights-approved candidate",
+            "Require a generated release candidate",
+            "Validate release candidate",
+            "Require the production R2 bucket",
+            "Publish immutable release and promote active pointer",
+        ],
+    },
+}
+
+
+def read_workflow(path: Path) -> dict[str, object] | None:
+    try:
+        value = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+    except (OSError, yaml.YAMLError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def check_production_workflow(path: Path, errors: list[str]) -> None:
+    relative = path.name
+    workflow = read_workflow(path)
+    if workflow is None:
+        errors.append(f".github/workflows/{relative}: cannot parse YAML workflow")
+        return
+
+    triggers = workflow.get("on")
+    if not isinstance(triggers, dict) or set(triggers) != {"workflow_dispatch"}:
+        errors.append(f".github/workflows/{relative}: production workflow must trigger only by workflow_dispatch")
+
+    if workflow.get("permissions") != {"contents": "read"}:
+        errors.append(f".github/workflows/{relative}: expected only contents: read permission")
+
+    concurrency = workflow.get("concurrency")
+    if not isinstance(concurrency, dict) or concurrency.get("group") != "loveless-production" or concurrency.get("cancel-in-progress") != "false":
+        errors.append(f".github/workflows/{relative}: production workflows must share non-cancelling loveless-production concurrency")
+
+    jobs = workflow.get("jobs")
+    job_spec = PRODUCTION_WORKFLOWS[relative]
+    job = jobs.get(job_spec["job"]) if isinstance(jobs, dict) else None
+    if not isinstance(job, dict):
+        errors.append(f".github/workflows/{relative}: missing production job {job_spec['job']}")
+        return
+    if job.get("if") != "github.ref == 'refs/heads/main'":
+        errors.append(f".github/workflows/{relative}: production job must be restricted to refs/heads/main")
+    if job.get("environment") != "production":
+        errors.append(f".github/workflows/{relative}: production job must use the protected production environment")
+
+    steps = job.get("steps")
+    if not isinstance(steps, list):
+        errors.append(f".github/workflows/{relative}: production job must define steps")
+        return
+    names = [step.get("name") for step in steps if isinstance(step, dict)]
+    missing = [name for name in job_spec["required_steps"] if name not in names]
+    if missing:
+        errors.append(f".github/workflows/{relative}: missing required production steps: {', '.join(missing)}")
+
+    harden = next(
+        (step for step in steps if isinstance(step, dict) and step.get("name") == "Harden runner"),
+        None,
+    )
+    if not isinstance(harden, dict) or harden.get("with", {}).get("egress-policy") != "block" or not harden.get("with", {}).get("allowed-endpoints"):
+        errors.append(f".github/workflows/{relative}: Harden-Runner must enforce a block egress policy with an allowlist")
+
+    if relative == "deploy.yml":
+        step_positions = {name: names.index(name) for name in names}
+        if not (
+            step_positions.get("Validate pipeline release state", -1)
+            < step_positions.get("Create source archive for this commit", -1)
+            < step_positions.get("Build application", -1)
+            < step_positions.get("Deploy Worker", -1)
+        ):
+            errors.append(".github/workflows/deploy.yml: validation and source archive must precede the build and deployment")
+        deploy_step = next(
+            (step for step in steps if isinstance(step, dict) and step.get("name") == "Deploy Worker"),
+            {},
+        )
+        if not isinstance(deploy_step, dict) or deploy_step.get("env") != {
+            "CLOUDFLARE_API_TOKEN": "${{ secrets.CLOUDFLARE_API_TOKEN }}",
+            "CLOUDFLARE_ACCOUNT_ID": "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}",
+        }:
+            errors.append(".github/workflows/deploy.yml: Cloudflare deployment secrets must be scoped to the deploy step")
+        if "git archive --format=tar.gz --output=public/source.tar.gz \"$DEPLOY_COMMIT\"" not in path.read_text(encoding="utf-8"):
+            errors.append(".github/workflows/deploy.yml: source archive must use git archive and DEPLOY_COMMIT")
+        if "pipeline:publish-r2" in path.read_text(encoding="utf-8"):
+            errors.append(".github/workflows/deploy.yml: code deployment must remain separate from data publication")
+        permitted_secret_step_names = {"Deploy Worker"}
+    else:
+        required_order = [
+            "Require source rights record",
+            "Build rights-approved candidate",
+            "Require a generated release candidate",
+            "Validate release candidate",
+            "Require the production R2 bucket",
+            "Publish immutable release and promote active pointer",
+        ]
+        positions = {name: names.index(name) for name in names}
+        if any(positions.get(left, -1) >= positions.get(right, -1) for left, right in zip(required_order, required_order[1:])):
+            errors.append(".github/workflows/refresh-data.yml: rights and candidate validation must precede R2 publication")
+        publish_step = next(
+            (step for step in steps if isinstance(step, dict) and step.get("name") == required_order[-1]),
+            {},
+        )
+        if not isinstance(publish_step, dict) or publish_step.get("env") != {
+            "CLOUDFLARE_ACCOUNT_ID": "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}",
+            "R2_BUCKET_NAME": "${{ secrets.R2_BUCKET_NAME }}",
+            "R2_ACCESS_KEY_ID": "${{ secrets.R2_ACCESS_KEY_ID }}",
+            "R2_SECRET_ACCESS_KEY": "${{ secrets.R2_SECRET_ACCESS_KEY }}",
+        }:
+            errors.append(".github/workflows/refresh-data.yml: R2 credentials must be scoped only to publication")
+        bucket_step = next(
+            (step for step in steps if isinstance(step, dict) and step.get("name") == required_order[-2]),
+            {},
+        )
+        if not isinstance(bucket_step, dict) or bucket_step.get("env") != {
+            "R2_BUCKET_NAME": "${{ secrets.R2_BUCKET_NAME }}"
+        } or bucket_step.get("run") != 'test "$R2_BUCKET_NAME" = "loveless-data"':
+            errors.append(".github/workflows/refresh-data.yml: R2_BUCKET_NAME must be checked against loveless-data before publication")
+        if "wrangler deploy" in path.read_text(encoding="utf-8"):
+            errors.append(".github/workflows/refresh-data.yml: data publication must remain separate from Worker deployment")
+        permitted_secret_step_names = {
+            "Require the production R2 bucket",
+            "Publish immutable release and promote active pointer",
+        }
+
+    for step in steps:
+        if not isinstance(step, dict):
+            continue
+        serialized_step = json.dumps(step)
+        if "${{ secrets." in serialized_step and step.get("name") not in permitted_secret_step_names:
+            errors.append(f".github/workflows/{relative}: production secrets must be scoped to their gated step")
 
 
 def validate(root: Path) -> list[str]:
@@ -55,6 +204,30 @@ def validate(root: Path) -> list[str]:
             for binding in (buckets if isinstance(buckets, list) else [])
         ):
             errors.append("wrangler.jsonc: production must bind R2 bucket loveless-data as DATA")
+        if (
+            wrangler.get("name") != "song-analysis"
+            or not isinstance(environments, dict)
+            or set(environments) != {"production"}
+        ):
+            errors.append("wrangler.jsonc: exactly one song-analysis production Worker environment is allowed")
+        if "vars" in wrangler:
+            errors.append("wrangler.jsonc: unused Worker vars must be removed")
+        if production.get("name") != "song-analysis":
+            errors.append("wrangler.jsonc: production environment must retain Worker name song-analysis")
+
+    for filename in PRODUCTION_WORKFLOWS:
+        path = workflows / filename
+        if not path.is_file():
+            errors.append(f".github/workflows/{filename}: required production workflow is missing")
+        else:
+            check_production_workflow(path, errors)
+    for path in [wrangler_path, *workflow_files]:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if re.search(r"(?i)staging", text):
+            errors.append(f"{path.relative_to(root)}: staging configuration or deployment options are forbidden")
 
     for path in workflow_files:
         text = path.read_text(encoding="utf-8")

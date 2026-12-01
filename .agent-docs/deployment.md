@@ -14,16 +14,17 @@ Until a source and its permitted public uses are documented, the app must displa
 
 ## What you will eventually configure in Cloudflare
 
-Wait until the repository's production configuration and user handoff name the final Worker and R2 binding. Then:
+The production configuration is ready for you to wire up. Complete these steps when you are ready to configure Cloudflare and GitHub:
 
 1. Select the Cloudflare account that owns `scottdraper.io`. Confirm whether that domain is already using Cloudflare DNS. If it is not, review the existing DNS and email records before changing nameservers at the registrar; that change affects the whole domain.
 2. Create or use the **private production R2 bucket named `loveless-data`**. Do not enable public bucket access. The production Worker config binds it as `DATA`. Its active pointer is `published/manifest.json`; each release keeps immutable objects under `releases/<datasetVersion>/`, including its `manifest.json`, `song_analysis.parquet`, and `summary.json`.
 3. Attach `projects.scottdraper.io` to the production Worker using the routing method documented by the final configuration. Both `/` and `/loveless` must reach that same application.
-4. Create a narrowly scoped Cloudflare API token for the production deployment/publisher. Never use the Global API Key. Do not put the token in source files or chat.
-5. In the GitHub repository's single `production` environment, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets. Add production approval protection if you want a second person to approve a release.
-6. Review the rights record and release summary before manually starting any production data publication or Worker deployment. Test the production URL only after the route and binding are configured.
+4. Create a narrowly scoped Cloudflare API token for production Worker deployment and separate S3 API credentials for the production R2 bucket. Never use the Global API Key. Do not put credentials in source files or chat.
+5. In the GitHub repository, protect `main` and require the CI check `Validate application and pipeline` before changes can merge. Create one `production` environment, restrict it to `main`, and add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY` as environment secrets. Set `R2_BUCKET_NAME` to exactly `loveless-data`. Configure required reviewers if another person must approve production work.
+6. Review and record source permissions in `pipeline/rights.json` before starting a data release. The manual publication workflow checks those permissions and validates the candidate before any R2 write; missing or denied permissions stop the run. The code deployment workflow is separate and does not publish a dataset.
+7. Start either production workflow manually from `main`. The data workflow publishes a validated immutable release and then promotes its active pointer. The deployment workflow builds code for the single `song-analysis` Worker. Test the production URL only after the route and binding are configured.
 
-The build will provide the final exact Worker name, binding name, R2 keys, token permissions, GitHub settings, and command/workflow to use. Do not guess these values from older staging instructions.
+The workflows are manually triggered and restricted to `main`; both share one non-cancelling production concurrency group. GitHub environment protection and environment secrets apply only after the job passes the environment's protection rules. Production workflows do not run on pull requests, pushes, schedules, or forks. CI and local checks do not receive production secrets.
 
 ## Local checks do not deploy
 
@@ -39,7 +40,7 @@ git archive --format=tar.gz --output=public/source.tar.gz "$DEPLOY_COMMIT"
 pnpm build
 ```
 
-Creating the archive first lets Vite include it at the linked path in the Worker assets. The workflow must use the same commit for the archive and the build; it must not reuse an archive from another revision. `public/source.tar.gz` is generated output and is ignored by Git. U08 must implement this production workflow step. The archive is source code, not an analytical data release, and it must not contain secrets or private datasets.
+Creating the archive first lets Vite include it at the linked path in the Worker assets. The workflow uses the same commit for the archive and the build; it does not reuse an archive from another revision. `public/source.tar.gz` is generated output and is ignored by Git. The archive is source code, not an analytical data release, and it must not contain secrets or private datasets.
 
 ## Data endpoint and trusted publisher contract
 
@@ -47,11 +48,11 @@ The Worker serves only `GET` and `HEAD` at `/loveless/data/manifest.json` and ma
 
 The trusted manual publisher is `pnpm pipeline:publish-r2`. It consumes the validated U04 candidate at `.cache/loveless-data/manifest.json` and `releases/<datasetVersion>/...`. It checks documented source rights, the candidate manifest, checksums, summary schema and counts, and the Parquet schema and row count before its first S3/R2 request. It writes immutable release keys and fetches each stored object to verify its actual byte size and SHA-256; retrying an existing version succeeds only when its bytes still match. It snapshots the active pointer before upload and changes it last with `If-Match` (or `If-None-Match: *` when absent). A competing promotion makes the compare-and-swap fail; the old release remains available for rollback. Failed uploads can leave unreachable immutable objects, but do not move the active pointer. To restore an earlier retained version, the trusted operator can run `pnpm pipeline:rollback-r2 <dataset-version>`; it checks recorded rights, stored manifest and object checksums, and changes the pointer with the same compare-and-swap rule.
 
-U08's manually triggered production data workflow should run the normal pipeline validation first and invoke that CLI only after its authorized release gate. The CLI's exact environment contract is:
+The manual production data workflow builds a candidate only after the source-rights gate passes. It checks for that candidate, runs `pnpm pipeline:validate`, confirms that the target bucket is exactly `loveless-data`, then invokes the publisher. The publisher validates rights, checksums, schemas, and artifact counts again before its first S3/R2 request. Its environment contract is:
 
 - `CLOUDFLARE_ACCOUNT_ID` — Cloudflare account ID used to construct `https://<account-id>.r2.cloudflarestorage.com`.
 - `R2_BUCKET_NAME` — private production bucket name.
 - `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` — narrowly scoped S3 API credentials supplied by the user through protected workflow secrets; never put them in the repo or Worker.
-- `LOVELESS_RIGHTS_RECORD` — optional path to the source-rights record; defaults to `pipeline/rights.json`.
+- `LOVELESS_RIGHTS_RECORD` — optional path for direct trusted CLI use; defaults to `pipeline/rights.json`. The production workflow uses that default path for all rights checks.
 
 The Worker itself needs only the `DATA` R2 binding. It has no write route and does not receive the S3 publisher credentials. Local and mock verification do not establish Cloudflare's production routing, binding, conditional-write, or range behavior; those require the user's eventual smoke test.
