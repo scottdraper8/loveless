@@ -13,7 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as LovelessRouteImport } from './routes/loveless'
 import { Route as LovelessIndexRouteImport } from './routes/loveless.index'
 import { Route as LovelessMethodologyRouteImport } from './routes/loveless.methodology'
-import { Route as LovelessDataRouteImport } from './routes/loveless.data.$'
+import { Route as LovelessDataSplatRouteImport } from './routes/loveless.data.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,7 +35,7 @@ const LovelessMethodologyRoute = LovelessMethodologyRouteImport.update({
   path: '/methodology',
   getParentRoute: () => LovelessRoute,
 } as any)
-const LovelessDataRoute = LovelessDataRouteImport.update({
+const LovelessDataSplatRoute = LovelessDataSplatRouteImport.update({
   id: '/data/$',
   path: '/data/$',
   getParentRoute: () => LovelessRoute,
@@ -46,13 +46,13 @@ export interface FileRoutesByFullPath {
   '/loveless': typeof LovelessRouteWithChildren
   '/loveless/methodology': typeof LovelessMethodologyRoute
   '/loveless/': typeof LovelessIndexRoute
-  '/loveless/data/$': typeof LovelessDataRoute
+  '/loveless/data/$': typeof LovelessDataSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/loveless/methodology': typeof LovelessMethodologyRoute
   '/loveless': typeof LovelessIndexRoute
-  '/loveless/data/$': typeof LovelessDataRoute
+  '/loveless/data/$': typeof LovelessDataSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -60,14 +60,25 @@ export interface FileRoutesById {
   '/loveless': typeof LovelessRouteWithChildren
   '/loveless/methodology': typeof LovelessMethodologyRoute
   '/loveless/': typeof LovelessIndexRoute
-  '/loveless/data/$': typeof LovelessDataRoute
+  '/loveless/data/$': typeof LovelessDataSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/loveless' | '/loveless/methodology' | '/loveless/' | '/loveless/data/$'
+  fullPaths:
+    | '/'
+    | '/loveless'
+    | '/loveless/methodology'
+    | '/loveless/'
+    | '/loveless/data/$'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/loveless/methodology' | '/loveless' | '/loveless/data/$'
-  id: '__root__' | '/' | '/loveless' | '/loveless/methodology' | '/loveless/' | '/loveless/data/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/loveless'
+    | '/loveless/methodology'
+    | '/loveless/'
+    | '/loveless/data/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -106,10 +117,10 @@ declare module '@tanstack/react-router' {
       parentRoute: typeof LovelessRoute
     }
     '/loveless/data/$': {
-      id: '/data/$'
+      id: '/loveless/data/$'
       path: '/data/$'
       fullPath: '/loveless/data/$'
-      preLoaderRoute: typeof LovelessDataRouteImport
+      preLoaderRoute: typeof LovelessDataSplatRouteImport
       parentRoute: typeof LovelessRoute
     }
   }
@@ -118,13 +129,13 @@ declare module '@tanstack/react-router' {
 interface LovelessRouteChildren {
   LovelessMethodologyRoute: typeof LovelessMethodologyRoute
   LovelessIndexRoute: typeof LovelessIndexRoute
-  LovelessDataRoute: typeof LovelessDataRoute
+  LovelessDataSplatRoute: typeof LovelessDataSplatRoute
 }
 
 const LovelessRouteChildren: LovelessRouteChildren = {
   LovelessMethodologyRoute: LovelessMethodologyRoute,
   LovelessIndexRoute: LovelessIndexRoute,
-  LovelessDataRoute: LovelessDataRoute,
+  LovelessDataSplatRoute: LovelessDataSplatRoute,
 }
 
 const LovelessRouteWithChildren = LovelessRoute._addFileChildren(
