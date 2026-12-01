@@ -1,8 +1,11 @@
 # U07 scoped report
 
-**Work unit:** U07 — License, visitor documentation, and stale-guidance cleanup  
-**Requirements:** `REQ-LICENSE`, `REQ-DATA-UX`, `REQ-TEST-METHOD`, `REQ-DOCS`, `REQ-CLEAN`, `REQ-PERSIST`  
-**Base:** `07638346f8ed077d201e9a73e78baec4f5c4de7a` on `big-build/loveless-release/u07-docs`  
+**Work unit:** U07 — License, visitor documentation, and stale-guidance cleanup
+
+**Requirements:** `REQ-LICENSE`, `REQ-DATA-UX`, `REQ-TEST-METHOD`, `REQ-DOCS`, `REQ-CLEAN`, `REQ-PERSIST`
+
+**Base:** `07638346f8ed077d201e9a73e78baec4f5c4de7a` on `big-build/loveless-release/u07-docs`
+
 **Inputs:** source brief SHA-256 `9791cc12ef23d9afde08ebd717e8d18b780082ab075a4aeb7676642de16d4b44`; work-order SHA-256 `15ac790cda1001c462c23177855f68db6ae039e50868e15e0a3a4d87cc13205d`.
 
 ## Changes
