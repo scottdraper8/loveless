@@ -10,7 +10,7 @@
   "initial_active_worktree": "/var/home/scott/Repos/loveless",
   "integration_worktree": "/var/home/scott/Repos/loveless-build",
   "integration_worktree_clean_after_seed": true,
-  "integration_head": "d56033875ef9d041adcaa52422931d8f64292ffe",
+  "integration_head": "c96f04ea6cdebb8387788fe9667eb30fe2be4547",
   "initial_overlay": {
     "base_commit": "0e5943f224c4a817e74b1c9573f2d3c4fd78fa3f",
     "paths": {
@@ -275,7 +275,7 @@
       ],
       "estimated_agent_turns": 4,
       "risk": "moderate",
-      "status": "pending"
+      "status": "running"
     },
     {
       "id": "u04-rights-pipeline-behavior-tests",
@@ -305,7 +305,7 @@
       ],
       "estimated_agent_turns": 11,
       "risk": "high",
-      "status": "pending"
+      "status": "running"
     },
     {
       "id": "u05-private-r2-endpoint-publisher",
@@ -527,7 +527,7 @@
     "agent_turns": 50,
     "epochs_completed": 2,
     "started_at": "2026-12-01T05:51:35Z",
-    "updated_at": "2026-12-01T14:36:55Z",
+    "updated_at": "2026-12-01T14:41:25Z",
     "pause_reason": null
   }
 }
