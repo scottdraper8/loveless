@@ -14,7 +14,7 @@ Until a source and its permitted public uses are documented, the app must displa
 
 ## What you will eventually configure in Cloudflare
 
-Wait until the repository's production configuration and user handoff name the final Worker and R2 binding. Then:
+The production configuration is ready for you to wire up. Complete these steps when you are ready to configure Cloudflare and GitHub:
 
 1. Select the Cloudflare account that owns `scottdraper.io`. Confirm whether that domain is already using Cloudflare DNS. If it is not, review the existing DNS and email records before changing nameservers at the registrar; that change affects the whole domain.
 2. Create or use the **private production R2 bucket named `loveless-data`**. Do not enable public bucket access. The production Worker config binds it as `DATA`. Its active pointer is `published/manifest.json`; each release keeps immutable objects under `releases/<datasetVersion>/`, including its `manifest.json`, `song_analysis.parquet`, and `summary.json`.
