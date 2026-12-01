@@ -10,7 +10,7 @@
   "initial_active_worktree": "/var/home/scott/Repos/loveless",
   "integration_worktree": "/var/home/scott/Repos/loveless-build",
   "integration_worktree_clean_after_seed": true,
-  "integration_head": "355cddb5fd6b7e27e00261c987938a36abe82fbe",
+  "integration_head": "eeb32fa48c35b4cf2df054ee2723fbfa37b2ff5e",
   "initial_overlay": {
     "base_commit": "0e5943f224c4a817e74b1c9573f2d3c4fd78fa3f",
     "paths": {
@@ -59,9 +59,7 @@
     },
     {
       "id": "REQ-PROD",
-      "acceptance": [
-        "No staging Worker, bucket, environment, or deploy option remains."
-      ]
+      "acceptance": ["No staging Worker, bucket, environment, or deploy option remains."]
     },
     {
       "id": "REQ-PORTFOLIO",
@@ -83,9 +81,7 @@
     },
     {
       "id": "REQ-CHARTS",
-      "acceptance": [
-        "Apache ECharts remains with labels and accessible data alternatives."
-      ]
+      "acceptance": ["Apache ECharts remains with labels and accessible data alternatives."]
     },
     {
       "id": "REQ-DATA-UX",
@@ -113,9 +109,7 @@
     },
     {
       "id": "REQ-PRECOMMIT",
-      "acceptance": [
-        "Repository-specific pre-commit checks run locally and independently in CI."
-      ]
+      "acceptance": ["Repository-specific pre-commit checks run locally and independently in CI."]
     },
     {
       "id": "REQ-NOBYPASS",
@@ -125,9 +119,7 @@
     },
     {
       "id": "REQ-DEPENDABOT",
-      "acceptance": [
-        "Dependabot opens security-fix PRs but no auto-merge is configured."
-      ]
+      "acceptance": ["Dependabot opens security-fix PRs but no auto-merge is configured."]
     },
     {
       "id": "REQ-HARDEN",
@@ -155,9 +147,7 @@
     },
     {
       "id": "REQ-DOCS",
-      "acceptance": [
-        "Visitor-facing docs are plain English and written for non-technical users."
-      ]
+      "acceptance": ["Visitor-facing docs are plain English and written for non-technical users."]
     },
     {
       "id": "REQ-CLEAN",
@@ -222,10 +212,7 @@
         "Legacy behavior inventory",
         "Integration ownership"
       ],
-      "non_scope": [
-        "Legal determinations",
-        "Cloudflare resource mutation"
-      ],
+      "non_scope": ["Legal determinations", "Cloudflare resource mutation"],
       "dependencies": [],
       "verification_commands": [
         "Review route, rights, and legacy contracts against the source brief"
@@ -258,13 +245,8 @@
         "pre-commit and lint configuration",
         "agent enforcement policy"
       ],
-      "non_scope": [
-        "Cloudflare secrets",
-        "Weakened checks"
-      ],
-      "dependencies": [
-        "u01-architecture-rights-legacy"
-      ],
+      "non_scope": ["Cloudflare secrets", "Weakened checks"],
+      "dependencies": ["u01-architecture-rights-legacy"],
       "verification_commands": [
         "pnpm install --frozen-lockfile",
         "pnpm lint",
@@ -279,29 +261,13 @@
     {
       "id": "u03-root-directory-routes",
       "title": "TanStack root shell and projects directory",
-      "requirements": [
-        "REQ-URL",
-        "REQ-PORTFOLIO",
-        "REQ-BARE",
-        "REQ-DOCS",
-        "REQ-CLEAN"
-      ],
+      "requirements": ["REQ-URL", "REQ-PORTFOLIO", "REQ-BARE", "REQ-DOCS", "REQ-CLEAN"],
       "acceptance": [
         "Root route serves a semantic unstyled directory linking to /loveless; root shell has a single owner; unknown paths have deliberate not-found behavior."
       ],
-      "scope": [
-        "TanStack root shell",
-        "Projects directory route and content",
-        "Root route tests"
-      ],
-      "non_scope": [
-        "Loveless dashboard component redesign",
-        "Decorative styles"
-      ],
-      "dependencies": [
-        "u01-architecture-rights-legacy",
-        "u02-ci-dependencies-security"
-      ],
+      "scope": ["TanStack root shell", "Projects directory route and content", "Root route tests"],
+      "non_scope": ["Loveless dashboard component redesign", "Decorative styles"],
+      "dependencies": ["u01-architecture-rights-legacy", "u02-ci-dependencies-security"],
       "verification_commands": [
         "pnpm typecheck",
         "pnpm build",
@@ -325,21 +291,13 @@
       "acceptance": [
         "Rights closure or invalid input cannot create/promote data; source freshness/contracts are tested; missing lyrics abstain; weekly exposure and annual song estimands differ correctly; quality/schema/count/coverage/checksum invariants are tested; fixtures cover valid and key invalid cases."
       ],
-      "scope": [
-        "pipeline/**",
-        "data schemas",
-        "fixtures/tests",
-        "release validation"
-      ],
+      "scope": ["pipeline/**", "data schemas", "fixtures/tests", "release validation"],
       "non_scope": [
         "Obtaining rights",
         "Lyrics acquisition",
         "Scraping or unauthorized publication"
       ],
-      "dependencies": [
-        "u01-architecture-rights-legacy",
-        "u02-ci-dependencies-security"
-      ],
+      "dependencies": ["u01-architecture-rights-legacy", "u02-ci-dependencies-security"],
       "verification_commands": [
         "pnpm test",
         "pnpm pipeline:validate",
@@ -347,17 +305,12 @@
       ],
       "estimated_agent_turns": 11,
       "risk": "high",
-      "status": "running"
+      "status": "integrated"
     },
     {
       "id": "u05-private-r2-endpoint-publisher",
       "title": "Private R2 endpoint and serialized publisher",
-      "requirements": [
-        "REQ-R2",
-        "REQ-ARCH",
-        "REQ-TESTS",
-        "REQ-SECURITY"
-      ],
+      "requirements": ["REQ-R2", "REQ-ARCH", "REQ-TESTS", "REQ-SECURITY"],
       "acceptance": [
         "Private allowlisted R2 endpoint correctly serves 200/206/304/416 and HEAD; no browser full-file fallback; immutable serialized publication switches manifest only after rights/artifact validation and retains rollback."
       ],
@@ -387,14 +340,7 @@
     {
       "id": "u06-loveless-dashboard-routes",
       "title": "Loveless routes and bare dashboard UI",
-      "requirements": [
-        "REQ-URL",
-        "REQ-BARE",
-        "REQ-SCSS",
-        "REQ-CHARTS",
-        "REQ-DATA-UX",
-        "REQ-TESTS"
-      ],
+      "requirements": ["REQ-URL", "REQ-BARE", "REQ-SCSS", "REQ-CHARTS", "REQ-DATA-UX", "REQ-TESTS"],
       "acceptance": [
         "/loveless and child routes work; first view avoids WASM/Parquet; detail queries use ranges; filters validate; stale data is not shown as current; ECharts has accessible alternatives; closed-rights state is accurate; SCSS is sole authored style medium with no decoration or full-file fallback."
       ],
@@ -405,11 +351,7 @@
         "SCSS",
         "Browser tests"
       ],
-      "non_scope": [
-        "Root shell ownership",
-        "Decorative redesign",
-        "Lyrics or unauthorized claims"
-      ],
+      "non_scope": ["Root shell ownership", "Decorative redesign", "Lyrics or unauthorized claims"],
       "dependencies": [
         "u01-architecture-rights-legacy",
         "u02-ci-dependencies-security",
@@ -447,10 +389,7 @@
         "Methodology",
         "AGENTS.md and technical docs"
       ],
-      "non_scope": [
-        "Relicensing third-party material",
-        "Granting data rights"
-      ],
+      "non_scope": ["Relicensing third-party material", "Granting data rights"],
       "dependencies": [
         "u01-architecture-rights-legacy",
         "u03-root-directory-routes",
@@ -469,28 +408,12 @@
     {
       "id": "u08-production-workflows",
       "title": "Production-only validation, publication, and deploy workflows",
-      "requirements": [
-        "REQ-DEPLOY",
-        "REQ-PROD",
-        "REQ-R2",
-        "REQ-SECURITY",
-        "REQ-URL",
-        "REQ-CLEAN"
-      ],
+      "requirements": ["REQ-DEPLOY", "REQ-PROD", "REQ-R2", "REQ-SECURITY", "REQ-URL", "REQ-CLEAN"],
       "acceptance": [
         "Non-publishing local/CI validation is separated from rights-gated manual production publication/deploy; serial promotion preserves the active manifest on failure; no staging config/options or PR credentials."
       ],
-      "scope": [
-        "GitHub workflows",
-        "Wrangler config",
-        "Deployment handoff docs"
-      ],
-      "non_scope": [
-        "Executing workflows",
-        "Secrets",
-        "Cloudflare resources",
-        "DNS or deployment"
-      ],
+      "scope": ["GitHub workflows", "Wrangler config", "Deployment handoff docs"],
+      "non_scope": ["Executing workflows", "Secrets", "Cloudflare resources", "DNS or deployment"],
       "dependencies": [
         "u02-ci-dependencies-security",
         "u04-rights-pipeline-behavior-tests",
@@ -509,13 +432,7 @@
     {
       "id": "u10-personal-unstale-review",
       "title": "Personal Unstale setup and dependency review",
-      "requirements": [
-        "REQ-UNSTALE",
-        "REQ-DEPS",
-        "REQ-DEPENDABOT",
-        "REQ-CLEAN",
-        "REQ-PERSIST"
-      ],
+      "requirements": ["REQ-UNSTALE", "REQ-DEPS", "REQ-DEPENDABOT", "REQ-CLEAN", "REQ-PERSIST"],
       "acceptance": [
         "Initialize the exact-reported Unstale CLI using personal mode and no release-note inference; use only a primary-source-verified official catalog/service; run a useful baseline pinned-dependency/advisory review; record concise non-personal findings; make no automatic dependency changes; keep personal state out of Git and remove unused generated agent-specific integrations."
       ],
@@ -533,9 +450,7 @@
         "Automatic package updates",
         "Unreviewed project dependencies"
       ],
-      "dependencies": [
-        "u01-architecture-rights-legacy"
-      ],
+      "dependencies": ["u01-architecture-rights-legacy"],
       "verification_commands": [
         "Check exact `unstale --version`",
         "Validate resulting config and Git visibility",
@@ -583,11 +498,7 @@
         "Independent behavioral/security review",
         "Exact authorized local cleanup after verification"
       ],
-      "non_scope": [
-        "Other path deletion",
-        "Cloudflare/DNS/secrets",
-        "Deploy/push/remote creation"
-      ],
+      "non_scope": ["Other path deletion", "Cloudflare/DNS/secrets", "Deploy/push/remote creation"],
       "dependencies": [
         "u01-architecture-rights-legacy",
         "u02-ci-dependencies-security",
@@ -614,9 +525,9 @@
   ],
   "ledger": {
     "agent_turns": 50,
-    "epochs_completed": 2,
+    "epochs_completed": 3,
     "started_at": "2026-12-01T05:51:35Z",
-    "updated_at": "2026-12-01T14:41:25Z",
+    "updated_at": "2026-12-01T15:02:13Z",
     "pause_reason": null
   }
 }
