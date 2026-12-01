@@ -10,7 +10,7 @@
   "initial_active_worktree": "/var/home/scott/Repos/loveless",
   "integration_worktree": "/var/home/scott/Repos/loveless-build",
   "integration_worktree_clean_after_seed": true,
-  "integration_head": "eeb32fa48c35b4cf2df054ee2723fbfa37b2ff5e",
+  "integration_head": "35c620e",
   "initial_overlay": {
     "base_commit": "0e5943f224c4a817e74b1c9573f2d3c4fd78fa3f",
     "paths": {
@@ -335,7 +335,7 @@
       ],
       "estimated_agent_turns": 10,
       "risk": "critical",
-      "status": "pending"
+      "status": "running"
     },
     {
       "id": "u06-loveless-dashboard-routes",
@@ -527,7 +527,7 @@
     "agent_turns": 50,
     "epochs_completed": 3,
     "started_at": "2026-12-01T05:51:35Z",
-    "updated_at": "2026-12-01T15:02:13Z",
+    "updated_at": "2026-12-01T15:04:10Z",
     "pause_reason": null
   }
 }
