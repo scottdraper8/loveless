@@ -60,8 +60,10 @@ jobs:
           git archive --format=tar.gz --output=public/source.tar.gz "$DEPLOY_COMMIT"
       - name: Build application
         run: pnpm build
+        env:
+          CLOUDFLARE_ENV: production
       - name: Deploy Worker
-        run: pnpm wrangler deploy --env production
+        run: pnpm wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

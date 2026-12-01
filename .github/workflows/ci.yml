@@ -69,6 +69,8 @@ jobs:
         run: pnpm test -- --run
       - name: Build fixture dataset and application
         run: pnpm build
+        env:
+          CLOUDFLARE_ENV: production
       - name: Validate generated dataset
         run: pnpm pipeline:validate
       - name: Audit dependencies

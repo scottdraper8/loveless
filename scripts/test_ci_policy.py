@@ -42,7 +42,10 @@ jobs:
           pre-commit run --all-files
       - run: pnpm typecheck
       - run: pnpm test -- --run
-      - run: pnpm build
+      - name: Build fixture dataset and application
+        run: pnpm build
+        env:
+          CLOUDFLARE_ENV: production
       - run: pnpm pipeline:validate
       - run: pnpm audit --audit-level=high
 """,
@@ -81,8 +84,10 @@ jobs:
         run: git archive --format=tar.gz --output=public/source.tar.gz "$DEPLOY_COMMIT"
       - name: Build application
         run: pnpm build
+        env:
+          CLOUDFLARE_ENV: production
       - name: Deploy Worker
-        run: pnpm wrangler deploy --env production
+        run: pnpm wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -295,6 +300,16 @@ jobs:
         )
         self.assertTrue(any("non-cancelling loveless-production" in issue for issue in validate(self.root)))
 
+    def test_ci_build_uses_the_production_worker_configuration(self) -> None:
+        workflow = self.root / ".github" / "workflows" / "ci.yml"
+        workflow.write_text(
+            workflow.read_text(encoding="utf-8").replace(
+                "CLOUDFLARE_ENV: production", "CLOUDFLARE_ENV: preview"
+            ),
+            encoding="utf-8",
+        )
+        self.assertTrue(any("build must validate the production Worker configuration" in issue for issue in validate(self.root)))
+
     def test_production_rights_validation_bucket_and_source_archive_gates_are_discriminating(self) -> None:
         self._rewrite_workflow(
             "refresh-data.yml",
@@ -345,6 +360,27 @@ jobs:
             ), encoding="utf-8",
         )
         self.assertTrue(any("source archive must use git archive" in issue for issue in validate(self.root)))
+
+    def test_cloudflare_vite_build_resolves_production_before_wrangler_deploy(self) -> None:
+        self._rewrite_workflow(
+            "deploy.yml",
+            lambda workflow: next(
+                step
+                for step in workflow["jobs"]["deploy"]["steps"]
+                if step.get("name") == "Build application"
+            ).update({"env": {"CLOUDFLARE_ENV": "preview"}}),
+        )
+        self.assertTrue(any("select the production environment" in issue for issue in validate(self.root)))
+
+        self._rewrite_workflow(
+            "deploy.yml",
+            lambda workflow: next(
+                step
+                for step in workflow["jobs"]["deploy"]["steps"]
+                if step.get("name") == "Deploy Worker"
+            ).update({"run": "pnpm wrangler deploy --env production"}),
+        )
+        self.assertTrue(any("without the Wrangler --env flag" in issue for issue in validate(self.root)))
 
     def test_rejects_normal_stage_for_full_repository_secret_scan(self) -> None:
         hooks = self.root / ".pre-commit-config.yaml"

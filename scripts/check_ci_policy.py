@@ -121,6 +121,14 @@ def check_production_workflow(path: Path, errors: list[str]) -> None:
             (step for step in steps if isinstance(step, dict) and step.get("name") == "Deploy Worker"),
             {},
         )
+        build_step = next(
+            (step for step in steps if isinstance(step, dict) and step.get("name") == "Build application"),
+            {},
+        )
+        if not isinstance(build_step, dict) or build_step.get("env") != {"CLOUDFLARE_ENV": "production"}:
+            errors.append(".github/workflows/deploy.yml: Cloudflare Vite build must select the production environment")
+        if not isinstance(deploy_step, dict) or deploy_step.get("run") != "pnpm wrangler deploy":
+            errors.append(".github/workflows/deploy.yml: deploy the production Vite build without the Wrangler --env flag")
         if not isinstance(deploy_step, dict) or deploy_step.get("env") != {
             "CLOUDFLARE_API_TOKEN": "${{ secrets.CLOUDFLARE_API_TOKEN }}",
             "CLOUDFLARE_ACCOUNT_ID": "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}",
@@ -250,6 +258,22 @@ def validate(root: Path) -> list[str]:
     ci_path = workflows / "ci.yml"
     if ci_path.is_file():
         ci = ci_path.read_text(encoding="utf-8")
+        ci_workflow = read_workflow(ci_path)
+        ci_jobs = ci_workflow.get("jobs") if isinstance(ci_workflow, dict) else None
+        ci_steps = [
+            step
+            for job in (ci_jobs.values() if isinstance(ci_jobs, dict) else [])
+            for step in (job.get("steps", []) if isinstance(job, dict) else [])
+            if isinstance(step, dict)
+        ]
+        production_build = next(
+            (step for step in ci_steps if step.get("name") == "Build fixture dataset and application"),
+            None,
+        )
+        if not isinstance(production_build, dict) or production_build.get("env") != {
+            "CLOUDFLARE_ENV": "production"
+        }:
+            errors.append(".github/workflows/ci.yml: build must validate the production Worker configuration")
         if re.search(r"(?m)^permissions:\s*(?:read-all|write-all)\s*$", ci):
             errors.append(".github/workflows/ci.yml: CI must use explicit least-privilege permissions")
         elif not re.search(r"(?m)^permissions:\n  contents: read\s*$", ci):
