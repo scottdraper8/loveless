@@ -1,3 +1,4 @@
+import '../styles/app.scss'
 import { createRootRoute, HeadContent, Link, Outlet, Scripts } from '@tanstack/react-router'
 
 export const Route = createRootRoute({

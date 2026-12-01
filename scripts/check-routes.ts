@@ -41,8 +41,13 @@ try {
   const dashboard = await request('/loveless')
   assert(dashboard.response.status === 200, `GET /loveless returned ${dashboard.response.status}`)
   assert(
-    dashboard.html.includes('<h1>Degeneracy Tracker</h1>'),
-    'GET /loveless did not SSR the dashboard',
+    dashboard.html.includes('<h1>Loveless</h1>') &&
+      dashboard.html.includes('No authorized dataset is currently published'),
+    'GET /loveless did not SSR the honest rights-closed state',
+  )
+  assert(
+    !dashboard.html.includes('song_analysis.parquet') && !dashboard.html.includes('.wasm'),
+    'The rights-closed initial response references detailed data or WASM assets',
   )
 
   const methodology = await request('/loveless/methodology')
@@ -51,7 +56,7 @@ try {
     `GET /loveless/methodology returned ${methodology.response.status}`,
   )
   assert(
-    methodology.html.includes('<h1>Methodology</h1>'),
+    methodology.html.includes('<h1>Methodology and limitations</h1>'),
     'Methodology deep link did not SSR the methodology page',
   )
   assert(
@@ -65,7 +70,7 @@ try {
     `GET /loveless/ returned ${trailingSlash.response.status}`,
   )
   assert(
-    trailingSlash.html.includes('<h1>Degeneracy Tracker</h1>'),
+    trailingSlash.html.includes('<h1>Loveless</h1>'),
     'Trailing slash did not resolve to the dashboard',
   )
 

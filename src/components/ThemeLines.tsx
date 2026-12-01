@@ -9,7 +9,7 @@ export function ThemeLines({ data }: Readonly<{ data: ThemeAggregate[] }>) {
 
   const option: EChartsOption = useMemo(
     () => ({
-      animationDuration: 400,
+      animation: false,
       tooltip: {
         trigger: 'axis',
         valueFormatter: (value: unknown) => `${(Number(value) * 100).toFixed(1)}%`,
@@ -38,5 +38,35 @@ export function ThemeLines({ data }: Readonly<{ data: ThemeAggregate[] }>) {
     [data],
   )
 
-  return <EChart option={option} className="chart" />
+  return (
+    <>
+      <EChart option={option} label="Individual theme trends, with a data table below" />
+      <details>
+        <summary>View theme trend data table</summary>
+        <table>
+          <caption>Individual theme scores by year</caption>
+          <thead>
+            <tr>
+              <th scope="col">Year</th>
+              {themes.map((theme) => (
+                <th scope="col" key={theme}>
+                  {themeLabels[theme]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row) => (
+              <tr key={row.year}>
+                <th scope="row">{row.year}</th>
+                {themes.map((theme) => (
+                  <td key={theme}>{(row[theme] * 100).toFixed(1)}%</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </>
+  )
 }
