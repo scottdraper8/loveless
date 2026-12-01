@@ -25,6 +25,8 @@
     "pipeline:validate": "tsx pipeline/src/cli.ts validate",
     "pipeline:inspect": "tsx pipeline/src/cli.ts inspect",
     "pipeline:source-dry-run": "tsx pipeline/src/cli.ts source-dry-run",
+    "pipeline:publish-r2": "tsx pipeline/src/publish-r2.ts",
+    "pipeline:rollback-r2": "tsx pipeline/src/rollback-r2.ts",
     "cf-typegen": "wrangler types",
     "deploy": "pnpm build && wrangler deploy"
   },
@@ -39,6 +41,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "3.1182.0",
     "@biomejs/biome": "2.5.9",
     "@cloudflare/vite-plugin": "1.53.0",
     "@duckdb/node-api": "1.5.5-r.4",

@@ -33,6 +33,26 @@ def validate(root: Path) -> list[str]:
     if not workflow_files:
         return ["no GitHub Actions workflow files found"]
 
+    wrangler_path = root / "wrangler.jsonc"
+    try:
+        wrangler_text = wrangler_path.read_text(encoding="utf-8")
+        wrangler_text = re.sub(r"(?m)^\s*//.*$", "", wrangler_text)
+        wrangler_text = re.sub(r",\s*([}\]])", r"\1", wrangler_text)
+        wrangler = json.loads(wrangler_text)
+    except (OSError, json.JSONDecodeError) as error:
+        errors.append(f"wrangler.jsonc: cannot parse Worker configuration ({error})")
+    else:
+        environments = wrangler.get("env", {}) if isinstance(wrangler, dict) else {}
+        production = environments.get("production", {}) if isinstance(environments, dict) else {}
+        buckets = production.get("r2_buckets", []) if isinstance(production, dict) else []
+        if not any(
+            isinstance(binding, dict)
+            and binding.get("binding") == "DATA"
+            and binding.get("bucket_name") == "loveless-data"
+            for binding in (buckets if isinstance(buckets, list) else [])
+        ):
+            errors.append("wrangler.jsonc: production must bind R2 bucket loveless-data as DATA")
+
     for path in workflow_files:
         text = path.read_text(encoding="utf-8")
         for number, line in enumerate(text.splitlines(), start=1):

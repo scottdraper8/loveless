@@ -89,6 +89,18 @@ updates:
 """,
             encoding="utf-8",
         )
+        (self.root / "wrangler.jsonc").write_text(
+            json.dumps(
+                {
+                    "env": {
+                        "production": {
+                            "r2_buckets": [{"binding": "DATA", "bucket_name": "loveless-data"}]
+                        }
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
 
     def tearDown(self) -> None:
         self.tempdir.cleanup()
@@ -157,6 +169,14 @@ jobs:
             encoding="utf-8",
         )
         self.assertTrue(any("automatic pull-request merging" in issue for issue in validate(self.root)))
+
+    def test_requires_production_private_data_binding(self) -> None:
+        config_path = self.root / "wrangler.jsonc"
+        config_path.write_text(
+            json.dumps({"env": {"production": {"r2_buckets": []}}}),
+            encoding="utf-8",
+        )
+        self.assertTrue(any("production must bind R2 bucket loveless-data as DATA" in issue for issue in validate(self.root)))
 
     def test_rejects_normal_stage_for_full_repository_secret_scan(self) -> None:
         hooks = self.root / ".pre-commit-config.yaml"
