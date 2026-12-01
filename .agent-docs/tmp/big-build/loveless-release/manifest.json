@@ -10,7 +10,7 @@
   "initial_active_worktree": "/var/home/scott/Repos/loveless",
   "integration_worktree": "/var/home/scott/Repos/loveless-build",
   "integration_worktree_clean_after_seed": true,
-  "integration_head": "0763834",
+  "integration_head": "abdefc5",
   "initial_overlay": {
     "base_commit": "0e5943f224c4a817e74b1c9573f2d3c4fd78fa3f",
     "paths": {
@@ -403,7 +403,7 @@
       ],
       "estimated_agent_turns": 6,
       "risk": "high",
-      "status": "running"
+      "status": "integrated"
     },
     {
       "id": "u08-production-workflows",
@@ -427,7 +427,7 @@
       ],
       "estimated_agent_turns": 7,
       "risk": "critical",
-      "status": "pending"
+      "status": "running"
     },
     {
       "id": "u10-personal-unstale-review",
@@ -524,10 +524,10 @@
     }
   ],
   "ledger": {
-    "agent_turns": 61,
-    "epochs_completed": 5,
+    "agent_turns": 65,
+    "epochs_completed": 6,
     "started_at": "2026-12-01T05:51:35Z",
-    "updated_at": "2026-12-01T15:48:41Z",
+    "updated_at": "2026-12-01T16:04:12Z",
     "pause_reason": null
   }
 }
