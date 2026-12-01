@@ -50,7 +50,7 @@ sections may lag the current implementation; verify the code and README too.
 
 ## Repository and environment
 
-- Workspace: `/var/home/scott/Repos/song-analysis`
+- Workspace: `/var/home/scott/Repos/loveless`
 - Shell: zsh
 - Node: 26.x available; package requires Node >=20
 - Package manager: pnpm 10.30.0

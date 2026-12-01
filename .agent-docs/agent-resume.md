@@ -121,7 +121,7 @@ Do NOT try to recreate dbinfo's design from scratch. The correct approach:
 
 ## Environment
 
-- Workspace: `/var/home/scott/Repos/degeneracy-tracker`
+- Workspace: `/var/home/scott/Repos/loveless`
 - Reference repo: `/var/home/scott/Repos/dbinfo` (read-only)
 - Node: 26.x, pnpm 10.30.0
 - Genius API key in `.env` (gitignored)
