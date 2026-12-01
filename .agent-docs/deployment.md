@@ -1,58 +1,30 @@
-# Deployment gate
+# Production Cloudflare setup
 
-Local development and community chart ingestion do not require Cloudflare credentials.
-Production deployment is deliberately manual until the account, domain, and
-secrets have been configured.
+This project is designed for **one production Cloudflare Worker**. It serves the projects directory at `https://projects.scottdraper.io/` and the Loveless dashboard under `https://projects.scottdraper.io/loveless`. There is no staging Worker or staging deployment option.
 
-## Required user actions
+This document describes the intended setup; it does not mean Cloudflare is configured. No account, DNS, token, bucket, GitHub secret, or live deployment has been changed by the project build.
 
-1. Create or select the Cloudflare account.
-2. Add the production zone and confirm nameservers/DNS ownership.
-3. Choose the application hostname, for example `songs.example.com`.
-4. Create staging and production Workers environments.
-5. Create an R2 bucket and prefixes for `raw/`, `validated/`, and `published/`.
-6. Create a scoped Cloudflare API token with only the Worker/R2/DNS permissions
-   required by the selected deployment workflow.
-7. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub environment
-   secrets in both `staging` and `production`.
-8. Add an environment protection rule requiring approval for production.
-9. Configure the custom domain/route after the staging Worker smoke test passes.
-10. Only then enable live-source credentials and the production refresh workflow.
+## What the Worker will do
 
-## Data refresh gate
+The Worker serves the directory and Loveless app from one TanStack Start deployment. The Loveless app runs DuckDB-WASM in the visitor's browser. When detailed data is permitted and published, the browser asks a same-origin `/loveless/...` endpoint for Parquet bytes. The Worker reads those bytes from a private R2 bucket and must support HTTP range requests; the browser never receives R2 credentials and the bucket is not made public.
 
-The scheduled workflow now validates and ingests the community chart metadata
-history. Publishing lyric-backed theme analysis or enabling a lyric refresh
-requires, in addition to the Cloudflare setup above:
+Refresh and deployment are different actions. A data refresh must first pass the rights and data-quality gates, upload immutable versioned objects, verify their checksums, and only then switch the active manifest. A failed refresh must leave the previous release available. A code deployment must also pass CI. Unreviewed or denied source rights block dataset upload, promotion, and any deployment that includes unauthorized data; they do not block a code-only deployment that serves no dataset, once the user has configured and authorized it.
 
-1. A continued review of the community source's terms, cadence, and data
-   quality. This project does not assume that public chart pages may be scraped.
-2. A licensed lyric source or an approved analysis provider, with credentials
-   stored as environment secrets and a decision about whether only derived
-   scores may be published.
-3. A source-specific cadence, retention policy, and failure policy. A failed
-   refresh must leave the last validated dataset serving rather than publishing
-   a partial result.
-4. A staging refresh and validation run before production promotion.
+Until a source and its permitted public uses are documented, the app must display that authorized analytical evidence is unavailable. The code's AGPL license does not grant rights to chart data or lyrics. Full lyrics are never published.
 
-The pipeline's community source, normalization, analysis, quality, Parquet, and
-manifest boundaries are connected for local and scheduled chart ingestion. The
-lyric source and rights choices remain intentionally unguessed in code; missing
-lyrics are published as explicit abstentions.
+## What you will eventually configure in Cloudflare
 
-The repository must never contain the API token, account token, lyric-source
-credentials, or model-provider credentials. Keep local values in `.env` and
-GitHub values in environment-scoped secrets.
+Wait until the repository's production configuration and user handoff name the final Worker and R2 binding. Then:
 
-## Deployment commands
+1. Select the Cloudflare account that owns `scottdraper.io`. Confirm whether that domain is already using Cloudflare DNS. If it is not, review the existing DNS and email records before changing nameservers at the registrar; that change affects the whole domain.
+2. Create or use a **private production R2 bucket**. Do not enable public bucket access. The final Worker configuration will identify the bucket binding and object-key layout.
+3. Attach `projects.scottdraper.io` to the production Worker using the routing method documented by the final configuration. Both `/` and `/loveless` must reach that same application.
+4. Create a narrowly scoped Cloudflare API token for the production deployment/publisher. Never use the Global API Key. Do not put the token in source files or chat.
+5. In the GitHub repository's single `production` environment, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets. Add production approval protection if you want a second person to approve a release.
+6. Review the rights record and release summary before manually starting any production data publication or Worker deployment. Test the production URL only after the route and binding are configured.
 
-```sh
-pnpm dev
-pnpm build
-pnpm wrangler dev
-pnpm wrangler deploy --env staging
-```
+The build will provide the final exact Worker name, binding name, R2 keys, token permissions, GitHub settings, and command/workflow to use. Do not guess these values from older staging instructions.
 
-The deployment workflow ingests and validates the community chart metadata
-before building the Worker. Lyric-backed analysis and R2 publication remain
-gated on the source, rights, and Cloudflare setup above.
+## Local checks do not deploy
+
+Code, fixtures, and mock-R2 tests can validate application behavior locally. They cannot prove that your account's DNS, Worker route, binding, caching, or production R2 byte-range behavior is correct. After you configure Cloudflare, perform the documented production smoke test. This build does not run that test for you or make the production deployment.

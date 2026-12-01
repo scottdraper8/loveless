@@ -3,10 +3,13 @@
   "feature": "loveless-release",
   "mode": "autonomous",
   "status": "running",
-  "repository_root": "/var/home/scott/Repos/loveless",
+  "repository_root": "/var/home/scott/Repos/loveless-build",
   "base_commit": "0e5943f224c4a817e74b1c9573f2d3c4fd78fa3f",
   "base_branch": "main",
   "worktree_clean": false,
+  "initial_active_worktree": "/var/home/scott/Repos/loveless",
+  "integration_worktree": "/var/home/scott/Repos/loveless-build",
+  "integration_worktree_clean_after_seed": true,
   "initial_overlay": {
     "base_commit": "0e5943f224c4a817e74b1c9573f2d3c4fd78fa3f",
     "paths": {
@@ -84,7 +87,7 @@
       "verification_commands":["Review route, rights, and legacy contracts against the source brief"],
       "estimated_agent_turns":5,
       "risk":"high",
-      "status":"pending"
+      "status":"integrated"
     },
     {
       "id":"u02-ci-dependencies-security",
@@ -97,7 +100,7 @@
       "verification_commands":["pnpm install --frozen-lockfile","pnpm lint","pnpm typecheck","pnpm test","pre-commit run --all-files"],
       "estimated_agent_turns":7,
       "risk":"high",
-      "status":"pending"
+      "status":"ready"
     },
     {
       "id":"u03-root-directory-routes",
@@ -192,10 +195,10 @@
     }
   ],
   "ledger": {
-    "agent_turns": 18,
-    "epochs_completed": 0,
+    "agent_turns": 26,
+    "epochs_completed": 1,
     "started_at": "2026-12-01T05:51:35Z",
-    "updated_at": "2026-12-01T05:51:35Z",
+    "updated_at": "2026-12-01T06:05:11Z",
     "pause_reason": null
   }
 }
