@@ -15,7 +15,7 @@ export function CoverageChart({ aggregates, totalByYear }: Readonly<CoverageChar
     const classifiedByYear = new Map(aggregates.map((a) => [a.year, a.denominator]))
 
     return {
-      animationDuration: 400,
+      animation: false,
       tooltip: {
         trigger: 'axis',
         formatter: (params: unknown) => {
@@ -51,7 +51,7 @@ export function CoverageChart({ aggregates, totalByYear }: Readonly<CoverageChar
           itemStyle: { borderRadius: [0, 0, 0, 0] },
         },
         {
-          name: 'No lyrics',
+          name: 'Abstained / unclassified',
           type: 'bar',
           stack: 'coverage',
           data: years.map((y) => (totalByYear.get(y) ?? 0) - (classifiedByYear.get(y) ?? 0)),
@@ -61,5 +61,40 @@ export function CoverageChart({ aggregates, totalByYear }: Readonly<CoverageChar
     }
   }, [aggregates, totalByYear])
 
-  return <EChart option={option} className="chart" />
+  return (
+    <>
+      <EChart
+        option={option}
+        label="Classified and unclassified chart observations by year, with a data table below"
+      />
+      <details>
+        <summary>View coverage data table</summary>
+        <table>
+          <caption>Classified observations and chart observations by year</caption>
+          <thead>
+            <tr>
+              <th scope="col">Year</th>
+              <th scope="col">Classified</th>
+              <th scope="col">Abstained or unclassified</th>
+              <th scope="col">Total observations</th>
+            </tr>
+          </thead>
+          <tbody>
+            {years.map((year) => {
+              const classified = aggregates.find((row) => row.year === year)?.denominator ?? 0
+              const total = totalByYear.get(year) ?? classified
+              return (
+                <tr key={year}>
+                  <th scope="row">{year}</th>
+                  <td>{classified}</td>
+                  <td>{Math.max(0, total - classified)}</td>
+                  <td>{total}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </details>
+    </>
+  )
 }

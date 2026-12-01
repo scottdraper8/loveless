@@ -7,46 +7,50 @@ export const Route = createFileRoute('/loveless/methodology')({
 })
 
 function Methodology() {
-  const manifest = LovelessRoute.useLoaderData()
+  const dataset = LovelessRoute.useLoaderData()
 
   return (
-    <div className="narrow">
-      <div className="page-header">
-        <div>
-          <h1>Methodology</h1>
-          <p>How classifications work and what the numbers mean</p>
-        </div>
-      </div>
-      <div className="prose glass-surface">
-        <h2>Data model</h2>
-        <p>
-          The annual view counts canonical songs once per year. The weekly view preserves chart
-          appearances, so a long-running hit can be measured as exposure without changing song-level
-          prevalence.
-        </p>
-        <h2>Theme analysis</h2>
-        <p>
-          Genre and sentiment are useful context, but neither can reliably distinguish attraction,
-          dysfunction, commitment, and lust. The current release uses a versioned deterministic
-          lexical baseline. It emits soft theme scores, a heuristic confidence signal, a status that
-          can abstain, and provenance for every result.
-        </p>
-        <h2>Uncertainty</h2>
-        <p>
-          Aggregates are descriptive and should not be read as causal claims about culture.
-          Denominators and abstention counts are exposed with the chart. Classification confidence
-          is not a calibrated probability. Missing lyrics, ambiguous language, remixes, and changing
-          source coverage are surfaced as data-quality metadata.
-        </p>
-        <h2>Current status</h2>
-        <p>
-          This release covers {manifest.yearRange[0]}–{manifest.yearRange.at(-1)}.{' '}
-          {manifest.limitations.join(' ')}
-        </p>
-        <Link className="text-link" to="/loveless">
-          Back to Loveless
-        </Link>
-      </div>
-    </div>
+    <main>
+      <h1>Methodology and limitations</h1>
+      <h2>Chart views</h2>
+      <p>
+        The year-end view counts a canonical song once per year, using its highest-ranked chart
+        entry. The weekly view counts chart appearances, so a longer chart run contributes more
+        observations.
+      </p>
+      <h2>Theme evidence</h2>
+      <p>
+        A deterministic lexical baseline produces soft theme scores and a heuristic confidence
+        signal. These are not validated semantic labels or calibrated probabilities. Missing or
+        unclear lyric evidence is recorded as an abstention rather than assigned a theme.
+      </p>
+      <h2>Coverage and uncertainty</h2>
+      <p>
+        Results describe the available chart and lyric evidence only. They do not establish causes
+        or represent all songs. Source coverage, incomplete charts, ambiguity, remixes, and
+        abstentions affect the observed denominators.
+      </p>
+      {dataset.status === 'published' ? (
+        <>
+          <h2>Current release</h2>
+          <p>
+            Coverage: {dataset.yearRange.join('–') || 'not stated'}. Sources: {dataset.source}.
+          </p>
+          <ul>
+            {dataset.limitations.map((limitation) => (
+              <li key={limitation}>{limitation}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <h2>Current release</h2>
+          <p>No authorized dataset is published. Charts and song details remain unavailable.</p>
+        </>
+      )}
+      <p>
+        <Link to="/loveless">Back to Loveless</Link>
+      </p>
+    </main>
   )
 }

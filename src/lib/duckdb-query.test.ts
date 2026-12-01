@@ -4,6 +4,7 @@ import { DuckDBInstance } from '@duckdb/node-api'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   buildAggregateQuery,
+  buildCoverageQuery,
   buildGenreQuery,
   buildRowsQuery,
   buildSummaryQuery,
@@ -84,6 +85,22 @@ describe('DuckDB dashboard queries', () => {
       await weekly.readAll()
       expect(weekly.getRowObjectsJS()).toEqual([
         expect.objectContaining({ year: 2020n, denominator: 2n, attraction: 0.5 }),
+      ])
+
+      const weeklyCoverage = await connection.runAndReadAll(
+        buildCoverageQuery({ chartType: 'weekly-hot-100', genre: 'all' }, parquetPath),
+      )
+      await weeklyCoverage.readAll()
+      expect(weeklyCoverage.getRowObjectsJS()).toEqual([
+        expect.objectContaining({ year: 2020n, total: 2n }),
+      ])
+
+      const annualCoverage = await connection.runAndReadAll(
+        buildCoverageQuery({ chartType: 'year-end-top-100', genre: 'all' }, parquetPath),
+      )
+      await annualCoverage.readAll()
+      expect(annualCoverage.getRowObjectsJS()).toEqual([
+        expect.objectContaining({ year: 2020n, total: 3n }),
       ])
 
       const genres = await connection.runAndReadAll(
