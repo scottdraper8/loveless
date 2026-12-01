@@ -17,6 +17,7 @@
     "lint:fix": "biome check --write .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "routes:check": "pnpm pipeline:ensure-local && tsx scripts/check-routes.ts",
     "pipeline:build": "tsx pipeline/src/cli.ts build-fixture",
     "pipeline:ingest": "tsx pipeline/src/cli.ts ingest-community",
     "pipeline:ensure-local": "tsx pipeline/src/cli.ts ensure-local",

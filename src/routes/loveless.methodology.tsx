@@ -1,10 +1,13 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Route as RootRoute } from './__root'
+import { Route as LovelessRoute } from './loveless'
 
-export const Route = createFileRoute('/methodology')({ component: Methodology })
+export const Route = createFileRoute('/loveless/methodology')({
+  component: Methodology,
+  head: () => ({ meta: [{ title: 'Loveless methodology' }] }),
+})
 
 function Methodology() {
-  const manifest = RootRoute.useLoaderData()
+  const manifest = LovelessRoute.useLoaderData()
 
   return (
     <div className="narrow">
@@ -40,8 +43,8 @@ function Methodology() {
           This release covers {manifest.yearRange[0]}–{manifest.yearRange.at(-1)}.{' '}
           {manifest.limitations.join(' ')}
         </p>
-        <Link className="text-link" to="/">
-          Back to dashboard
+        <Link className="text-link" to="/loveless">
+          Back to Loveless
         </Link>
       </div>
     </div>
