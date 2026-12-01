@@ -125,6 +125,21 @@ updates:
         )
         self.assertTrue(any("full commit SHA" in issue for issue in validate(self.root)))
 
+    def test_rejects_mutable_node_versions_in_every_workflow(self) -> None:
+        workflow = self.root / ".github" / "workflows" / "deploy.yml"
+        workflow.write_text(
+            """name: Deploy
+jobs:
+  deploy:
+    steps:
+      - uses: actions/setup-node@0123456789abcdef0123456789abcdef01234567
+        with:
+          node-version: 24
+""",
+            encoding="utf-8",
+        )
+        self.assertTrue(any("deploy.yml" in issue and "exact version" in issue for issue in validate(self.root)))
+
     def test_rejects_bypass_and_broad_ci_permissions(self) -> None:
         workflow = self.root / ".github" / "workflows" / "ci.yml"
         content = workflow.read_text(encoding="utf-8").replace(

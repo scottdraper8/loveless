@@ -42,6 +42,10 @@ def validate(root: Path) -> list[str]:
                 reference = action.group(1).strip()
                 if not reference.startswith("./") and not ACTION_SHA.fullmatch(reference):
                     errors.append(f"{path.relative_to(root)}:{number}: action must be pinned to a full commit SHA")
+            if re.match(r"node-version\s*:", stripped):
+                version = stripped.split(":", 1)[1].strip()
+                if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+                    errors.append(f"{path.relative_to(root)}:{number}: Node.js must use an exact version")
             if "--no-verify" in line or re.search(r"\bSKIP\s*[:=]", line):
                 errors.append(f"{path.relative_to(root)}:{number}: hook bypass is forbidden in workflows")
             if re.search(r"\b(?:gh\s+pr\s+merge|enable-auto-merge|auto-merge)\b", line, re.IGNORECASE):
