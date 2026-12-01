@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { songAnalysisSchema } from './schema'
+import { manifestSchema, songAnalysisSchema } from './schema'
 
 const validRow = {
   source: 'test',
@@ -24,6 +24,26 @@ const validRow = {
   provenance: 'test-fixture',
 }
 
+const validManifest = {
+  schemaVersion: 1,
+  status: 'published',
+  datasetVersion: 'dataset-test',
+  generatedAt: '2026-01-01T00:00:00.000Z',
+  rowCount: 1,
+  yearRange: [2020, 2020],
+  sources: ['test-source'],
+  files: [
+    {
+      name: 'song_analysis.parquet',
+      path: 'releases/dataset-test/song_analysis.parquet',
+      rows: 1,
+      bytes: 1,
+      sha256: '0'.repeat(64),
+    },
+  ],
+  limitations: [],
+}
+
 describe('dataset schemas', () => {
   it('accepts a valid analysis row', () => {
     expect(songAnalysisSchema.parse(validRow)).toEqual(validRow)
@@ -38,5 +58,10 @@ describe('dataset schemas', () => {
   it('rejects invalid chart dates and ranks', () => {
     expect(() => songAnalysisSchema.parse({ ...validRow, chartDate: '2020/12/31' })).toThrow()
     expect(() => songAnalysisSchema.parse({ ...validRow, rank: 0 })).toThrow()
+  })
+
+  it('rejects manifests without sources or release files', () => {
+    expect(() => manifestSchema.parse({ ...validManifest, sources: [] })).toThrow()
+    expect(() => manifestSchema.parse({ ...validManifest, files: [] })).toThrow()
   })
 })

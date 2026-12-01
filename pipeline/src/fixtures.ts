@@ -1,8 +1,7 @@
 import type { ChartAppearance } from './domain'
 
-type Fixture = ChartAppearance & { lyricText: string }
-
-export const fixtureSongs: Fixture[] = [
+/** Fictional chart-shaped inputs used by tests only; never emitted as analytical data. */
+export const syntheticAppearances: ChartAppearance[] = [
   {
     source: 'billboard-fixture',
     chartType: 'year-end-top-100',
@@ -14,7 +13,6 @@ export const fixtureSongs: Fixture[] = [
     title: 'First Light',
     artist: 'The Paper Satellites',
     genre: 'indie pop',
-    lyricText: 'A spark begins when you meet me near the station, butterflies and first sight.',
   },
   {
     source: 'billboard-fixture',
@@ -27,7 +25,6 @@ export const fixtureSongs: Fixture[] = [
     title: 'Stay Home',
     artist: 'Mara North',
     genre: 'adult contemporary',
-    lyricText: 'I promise always, forever, together through the years, you are my home.',
   },
   {
     source: 'billboard-fixture',
@@ -40,7 +37,6 @@ export const fixtureSongs: Fixture[] = [
     title: 'The Last Word',
     artist: 'Glass Avenue',
     genre: 'alternative',
-    lyricText: 'You lied, we fight, and now goodbye leaves me alone with regret.',
   },
   {
     source: 'billboard-fixture',
@@ -53,7 +49,6 @@ export const fixtureSongs: Fixture[] = [
     title: 'Neon Skin',
     artist: 'Velvet Radio',
     genre: 'dance pop',
-    lyricText: 'Touch my body in the night, heat and desire move us closer.',
   },
   {
     source: 'billboard-fixture',
@@ -66,7 +61,6 @@ export const fixtureSongs: Fixture[] = [
     title: 'Neon Skin',
     artist: 'Velvet Radio',
     genre: 'dance pop',
-    lyricText: 'Touch my body in the night, heat and desire move us closer.',
   },
   {
     source: 'billboard-fixture',
@@ -79,6 +73,5 @@ export const fixtureSongs: Fixture[] = [
     title: 'Neon Skin',
     artist: 'Velvet Radio',
     genre: 'dance pop',
-    lyricText: 'Touch my body in the night, heat and desire move us closer.',
   },
 ]
