@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'

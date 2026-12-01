@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 export const themeLabels = {
   attraction: 'Falling in love',
   dysfunction: 'Breakups & dysfunction',

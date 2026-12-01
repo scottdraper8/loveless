@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { type ChartAppearanceInput, chartAppearanceSchema } from './schema'
 
 export const THEMES = ['attraction', 'dysfunction', 'commitment', 'lust', 'other'] as const

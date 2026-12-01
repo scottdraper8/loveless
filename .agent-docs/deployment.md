@@ -29,6 +29,18 @@ The build will provide the final exact Worker name, binding name, R2 keys, token
 
 Code, fixtures, and mock-R2 tests can validate application behavior locally. They cannot prove that your account's DNS, Worker route, binding, caching, or production R2 byte-range behavior is correct. After you configure Cloudflare, perform the documented production smoke test. This build does not run that test for you or make the production deployment.
 
+## Source archive served by the application
+
+The shared footer links to `/source.tar.gz`. Before each production build, the deployment workflow must create `public/source.tar.gz` from the exact commit that it will deploy, then run `pnpm build`. For example, with `DEPLOY_COMMIT` set to the checked-out commit:
+
+```sh
+mkdir -p public
+git archive --format=tar.gz --output=public/source.tar.gz "$DEPLOY_COMMIT"
+pnpm build
+```
+
+Creating the archive first lets Vite include it at the linked path in the Worker assets. The workflow must use the same commit for the archive and the build; it must not reuse an archive from another revision. `public/source.tar.gz` is generated output and is ignored by Git. U08 must implement this production workflow step. The archive is source code, not an analytical data release, and it must not contain secrets or private datasets.
+
 ## Data endpoint and trusted publisher contract
 
 The Worker serves only `GET` and `HEAD` at `/loveless/data/manifest.json` and manifest-listed `releases/<datasetVersion>/song_analysis.parquet` or `summary.json` keys. It reads the private `DATA` binding, validates the active pointer, and rejects unknown keys before reading a data object. It parses one byte range itself before making a ranged R2 call; malformed or multiple ranges return `416` without a full-file read. The endpoint supports ETag and Last-Modified revalidation and `If-Range`. R2 objects remain private; visitors receive no bucket credentials.

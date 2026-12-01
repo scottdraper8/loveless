@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { type DatasetManifest, manifestSchema } from '../../pipeline/src/schema'
 
 export const activeManifestKey = 'published/manifest.json'

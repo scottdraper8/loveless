@@ -12,7 +12,8 @@ Before planning or changing this repository, read [`.agent-docs/loveless-build-b
 - Do not commit secrets, credentials, full lyrics, or unlicensed data.
 - Remove superseded code and stale guidance instead of retaining dead implementations or compatibility shims.
 - User-facing documentation must use plain English for non-technical readers; keep technical agent policy here and in `.agent-docs/`.
-- Treat tests as evidence of project-owned behavior, not as a coverage-count exercise. Follow the testing standard in the build brief and retain the Mazarbul methodology only as concise, attributed, license-compatible guidance.
+- Treat tests as evidence for project-owned behavior, not as a coverage-count exercise. Follow the testing standard in the build brief. Mazarbul reference material was consulted but is not included; do not copy its text or treat its license as compatible with this project.
+- License project-owned code under `AGPL-3.0-only` as stated in `package.json` and `LICENSE`. Preserve third-party notices, and never imply the software license grants rights to data, lyrics, or other content.
 - For dependency/tooling review, use the initialized `unstale` integration in personal mode with model inference disabled. Review reports manually; do not auto-upgrade. Never use an unverified catalog URL, enable shared ledger mode, or commit personal decisions/review context. See `REQ-UNSTALE` in the build brief for metadata-disclosure constraints.
 
 ## Big-build persistence

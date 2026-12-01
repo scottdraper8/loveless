@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Scott Draper
+# SPDX-License-Identifier: AGPL-3.0-only
+
 #!/usr/bin/env python3
 """Check security invariants that are easy to regress in CI and dependency config."""
 

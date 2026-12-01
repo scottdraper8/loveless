@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { EChartsOption } from 'echarts'
 import { useMemo } from 'react'
 import type { ThemeAggregate, ThemeKey } from '~/lib/data'
