@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { createFileRoute, Link, Outlet } from '@tanstack/react-router'
 import { getDatasetManifest } from '~/server/dataset'
 

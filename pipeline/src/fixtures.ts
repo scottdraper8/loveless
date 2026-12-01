@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { ChartAppearance } from './domain'
 
 /** Fictional chart-shaped inputs used by tests only; never emitted as analytical data. */

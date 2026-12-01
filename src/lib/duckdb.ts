@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { AsyncDuckDB, AsyncDuckDBConnection } from '@duckdb/duckdb-wasm'
 import type { DatasetSnapshot, DatasetSummary, SongRow, ThemeAggregate } from './data'
 import { createDatasetLoader } from './dataset-loader'

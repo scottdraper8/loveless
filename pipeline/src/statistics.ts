@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { SongAnalysis, Theme, ThemeScores } from './domain'
 import { THEMES } from './domain'
 

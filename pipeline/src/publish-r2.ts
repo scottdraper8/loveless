@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { createR2S3Adapter, localCandidateRoot, publishLocalCandidate } from './r2-publisher'
 
 /** Trusted manual CLI. It never runs from a request or browser-facing route. */
