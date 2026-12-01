@@ -14,7 +14,8 @@ import {
 } from './schema'
 import { exposureWeighted, songWeighted, type YearThemeAggregate } from './statistics'
 
-export const manifestPath = resolve('public/data/manifest.json')
+export const releaseRoot = resolve('.cache/loveless-data')
+export const manifestPath = join(releaseRoot, 'manifest.json')
 
 export async function publishDataset(
   rows: SongAnalysis[],
@@ -28,7 +29,7 @@ export async function publishDataset(
 ): Promise<DatasetManifest> {
   const quality = assertQuality(rows)
   if (rows.length === 0) throw new Error('Cannot publish an empty dataset')
-  const outputDirectory = resolve(options.outputDirectory ?? dirname(manifestPath))
+  const outputDirectory = resolve(options.outputDirectory ?? releaseRoot)
   await assertPublicationRights(Object.keys(quality.sourceCounts), options.rightsRecordPath)
 
   const datasetVersion = options.datasetVersion ?? `dataset-${hashRows(rows).slice(0, 16)}`
@@ -59,13 +60,13 @@ export async function publishDataset(
       files: [
         {
           name: 'song_analysis.parquet',
-          path: `/data/releases/${datasetVersion}/song_analysis.parquet`,
+          path: `releases/${datasetVersion}/song_analysis.parquet`,
           rows: rows.length,
           ...(await fileMetadata(temporaryParquet)),
         },
         {
           name: 'summary.json',
-          path: `/data/releases/${datasetVersion}/summary.json`,
+          path: `releases/${datasetVersion}/summary.json`,
           rows: Object.values(summary.chartTypes).reduce(
             (total, slice) => total + slice.aggregates.length,
             0,
@@ -135,34 +136,43 @@ export function buildSummaryAsset(
   })
 }
 
-export async function readManifest(): Promise<DatasetManifest> {
-  return manifestSchema.parse(JSON.parse(await readFile(manifestPath, 'utf8')))
-}
-
-export async function readSummary(): Promise<DatasetSummary> {
-  const manifest = await readManifest()
-  const summary = manifest.files.find((file) => file.name === 'summary.json')
-  if (!summary) throw new Error('Manifest does not include summary.json')
-  return datasetSummarySchema.parse(
-    JSON.parse(await readFile(resolve('public', `.${summary.path}`), 'utf8')),
+export async function readManifest(dataDirectory = releaseRoot): Promise<DatasetManifest> {
+  return manifestSchema.parse(
+    JSON.parse(await readFile(join(dataDirectory, 'manifest.json'), 'utf8')),
   )
 }
 
-export function manifestFilePath(manifest: DatasetManifest, name: string): string {
+export async function readSummary(dataDirectory = releaseRoot): Promise<DatasetSummary> {
+  const manifest = await readManifest(dataDirectory)
+  const summary = manifest.files.find((file) => file.name === 'summary.json')
+  if (!summary) throw new Error('Manifest does not include summary.json')
+  return datasetSummarySchema.parse(
+    JSON.parse(await readFile(manifestFilePath(manifest, 'summary.json', dataDirectory), 'utf8')),
+  )
+}
+
+export function manifestFilePath(
+  manifest: DatasetManifest,
+  name: string,
+  dataDirectory = releaseRoot,
+): string {
   const file = manifest.files.find((candidate) => candidate.name === name)
   if (!file) throw new Error(`Manifest does not include ${name}`)
-  const publicRoot = resolve('public')
-  const filePath = resolve(publicRoot, `.${file.path}`)
-  const relativePath = relative(publicRoot, filePath)
+  const dataRoot = resolve(dataDirectory)
+  const filePath = resolve(dataRoot, file.path)
+  const relativePath = relative(dataRoot, filePath)
   if (relativePath.startsWith('..') || isAbsolute(relativePath)) {
-    throw new Error(`Manifest file path escapes the public asset directory: ${file.path}`)
+    throw new Error(`Manifest file path escapes the release directory: ${file.path}`)
   }
   return filePath
 }
 
-export async function verifyManifestFiles(manifest: DatasetManifest): Promise<void> {
+export async function verifyManifestFiles(
+  manifest: DatasetManifest,
+  dataDirectory = releaseRoot,
+): Promise<void> {
   for (const file of manifest.files) {
-    const filePath = manifestFilePath(manifest, file.name)
+    const filePath = manifestFilePath(manifest, file.name, dataDirectory)
     const metadata = await fileMetadata(filePath)
     if (metadata.bytes !== file.bytes || metadata.sha256 !== file.sha256) {
       throw new Error(`Manifest checksum mismatch: ${file.path}`)
@@ -172,7 +182,7 @@ export async function verifyManifestFiles(manifest: DatasetManifest): Promise<vo
 
 /** Allows a clean rights-closed checkout to validate without inventing a dataset. */
 export async function assertNoReleaseArtifactsWithoutManifest(
-  dataDirectory = dirname(manifestPath),
+  dataDirectory = releaseRoot,
 ): Promise<void> {
   const manifestExists = await stat(join(dataDirectory, 'manifest.json'))
     .then(() => true)
@@ -203,9 +213,7 @@ export async function assertNoReleaseArtifactsWithoutManifest(
 
   const artifacts = await findFiles(dataDirectory)
   if (artifacts.length > 0) {
-    throw new Error(
-      `Public data artifacts exist without an active manifest: ${artifacts.join(', ')}`,
-    )
+    throw new Error(`Release artifacts exist without an active manifest: ${artifacts.join(', ')}`)
   }
 }
 

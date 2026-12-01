@@ -111,37 +111,51 @@ export const datasetSummarySchema = z.object({
   }),
 })
 
-export const manifestSchema = z.object({
-  schemaVersion: z.literal(1),
-  status: z.literal('published'),
-  datasetVersion: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/),
-  generatedAt: z.iso.datetime(),
-  rowCount: z.int().nonnegative(),
-  yearRange: z.array(z.int()).max(2),
-  sources: z.array(z.string().min(1)),
-  sourceMetadata: z
-    .array(
-      z.object({
-        url: z.string().url(),
-        status: z.int().min(100).max(599),
-        bytes: z.int().nonnegative(),
-        sha256: z.string().regex(/^[a-f0-9]{64}$/),
-        etag: z.string().nullable(),
-        lastModified: z.string().nullable(),
-      }),
-    )
-    .optional(),
-  files: z.array(
-    z.object({
-      name: z.string().min(1),
-      path: z.string().min(1),
-      rows: z.int().nonnegative(),
-      bytes: z.int().nonnegative(),
-      sha256: z.string().regex(/^[a-f0-9]{64}$/),
-    }),
-  ),
-  limitations: z.array(z.string()),
-})
+export const manifestSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    status: z.literal('published'),
+    datasetVersion: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/),
+    generatedAt: z.iso.datetime(),
+    rowCount: z.int().nonnegative(),
+    yearRange: z.array(z.int()).max(2),
+    sources: z.array(z.string().min(1)).min(1),
+    sourceMetadata: z
+      .array(
+        z.object({
+          url: z.string().url(),
+          status: z.int().min(100).max(599),
+          bytes: z.int().nonnegative(),
+          sha256: z.string().regex(/^[a-f0-9]{64}$/),
+          etag: z.string().nullable(),
+          lastModified: z.string().nullable(),
+        }),
+      )
+      .optional(),
+    files: z
+      .array(
+        z.object({
+          name: z.string().min(1),
+          path: z.string().regex(/^releases\/[A-Za-z0-9][A-Za-z0-9._-]{0,127}\/[A-Za-z0-9._-]+$/),
+          rows: z.int().nonnegative(),
+          bytes: z.int().nonnegative(),
+          sha256: z.string().regex(/^[a-f0-9]{64}$/),
+        }),
+      )
+      .min(1),
+    limitations: z.array(z.string()),
+  })
+  .superRefine((manifest, ctx) => {
+    for (const file of manifest.files) {
+      if (file.path !== `releases/${manifest.datasetVersion}/${file.name}`) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Manifest paths must use the dataset version and file name as the object key',
+          path: ['files'],
+        })
+      }
+    }
+  })
 
 export type ChartAppearanceInput = z.infer<typeof chartAppearanceSchema>
 export type RawChartRecordInput = z.infer<typeof rawChartRecordSchema>

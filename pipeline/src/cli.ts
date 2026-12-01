@@ -75,7 +75,7 @@ async function validate(): Promise<void> {
     }
     await assertNoReleaseArtifactsWithoutManifest()
     console.log(
-      'No authorized release is available; no public release artifacts exist. Rights-closed validation passed without building a dataset.',
+      'No authorized release is available; no local release artifacts exist. Rights-closed validation passed without building a dataset.',
     )
     return
   }

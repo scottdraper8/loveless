@@ -15,10 +15,8 @@ public/vendor/duckdb/
 # Test and coverage output
 coverage/
 
-# Generated data
-public/data/*.parquet
-public/data/manifest.json
-public/data/summary.json
+# Private local release artifacts
+.cache/loveless-data/
 
 # Environment and local overrides
 .env

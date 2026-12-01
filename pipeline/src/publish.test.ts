@@ -8,8 +8,12 @@ import { syntheticAppearances } from './fixtures'
 import {
   assertNoReleaseArtifactsWithoutManifest,
   buildSummaryAsset,
+  manifestFilePath,
   publishDataset,
+  readSummary,
+  verifyManifestFiles,
 } from './publish'
+import { assertSourceRights } from './rights'
 
 const rows = syntheticAppearances.map((appearance) =>
   flattenAnalysis(appearance, classifyLyrics('we choose each other and stay together forever')),
@@ -45,7 +49,7 @@ describe('rights-gated dataset publication', () => {
     if (temporaryRoot) await rm(temporaryRoot, { recursive: true, force: true })
   })
 
-  it('accepts a clean no-release directory and rejects orphaned public data', async () => {
+  it('accepts a clean no-release directory and rejects orphaned release data', async () => {
     temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-no-release-'))
     const dataDirectory = join(temporaryRoot, 'data')
     await assertNoReleaseArtifactsWithoutManifest(dataDirectory)
@@ -53,13 +57,17 @@ describe('rights-gated dataset publication', () => {
     await writeFile(join(dataDirectory, 'releases', 'orphan.parquet'), 'synthetic test bytes')
 
     await expect(assertNoReleaseArtifactsWithoutManifest(dataDirectory)).rejects.toThrow(
-      'Public data artifacts exist without an active manifest',
+      'Release artifacts exist without an active manifest',
     )
+  })
+
+  it('rejects an empty source list before attempting any rights lookup', async () => {
+    await expect(assertSourceRights([], [])).rejects.toThrow('at least one source must be named')
   })
 
   it('leaves the active manifest and output tree untouched when source rights are denied', async () => {
     temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-rights-denied-'))
-    const outputDirectory = join(temporaryRoot, 'public', 'data')
+    const outputDirectory = join(temporaryRoot, 'release-root')
     const rightsRecordPath = join(temporaryRoot, 'rights.json')
     await writeFile(
       rightsRecordPath,
@@ -80,7 +88,7 @@ describe('rights-gated dataset publication', () => {
 
   it('publishes a complete checksummed version to an isolated directory when rights are explicit', async () => {
     temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-publish-valid-'))
-    const outputDirectory = join(temporaryRoot, 'public', 'data')
+    const outputDirectory = join(temporaryRoot, 'release-root')
     const rightsRecordPath = join(temporaryRoot, 'rights.json')
     await writeFile(
       rightsRecordPath,
@@ -108,9 +116,26 @@ describe('rights-gated dataset publication', () => {
       rightsRecordPath,
       datasetVersion: 'synthetic-test-release',
     })
+    const summaryPath = join(
+      outputDirectory,
+      manifest.files.find((file) => file.name === 'summary.json')!.path,
+    )
+    const validSummary = await readFile(summaryPath, 'utf8')
+    const manifestPath = join(outputDirectory, 'manifest.json')
+    const validManifest = JSON.parse(await readFile(manifestPath, 'utf8')) as typeof manifest
+    validManifest.files.find((file) => file.name === 'summary.json')!.path =
+      '../outside/summary.json'
+    expect(() => manifestFilePath(validManifest, 'summary.json', outputDirectory)).toThrow(
+      'Manifest file path escapes the release directory',
+    )
+    await writeFile(manifestPath, JSON.stringify(validManifest))
+    await expect(readSummary(outputDirectory)).rejects.toThrow()
+    await writeFile(manifestPath, JSON.stringify(manifest))
+
     expect(manifest.rowCount).toBe(rows.length)
+    await verifyManifestFiles(manifest, outputDirectory)
     for (const file of manifest.files) {
-      const path = join(outputDirectory, file.path.replace(/^\/data\//, ''))
+      const path = join(outputDirectory, file.path)
       const content = await readFile(path)
       expect(file.bytes).toBe(content.byteLength)
       expect(file.sha256).toBe(createHash('sha256').update(content).digest('hex'))
@@ -122,7 +147,7 @@ describe('rights-gated dataset publication', () => {
 
   it('keeps the prior manifest active when a validated release cannot be finalized', async () => {
     temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-release-failure-'))
-    const outputDirectory = join(temporaryRoot, 'public', 'data')
+    const outputDirectory = join(temporaryRoot, 'release-root')
     await mkdir(outputDirectory, { recursive: true })
     const activeManifest = join(outputDirectory, 'manifest.json')
     const prior = '{"datasetVersion":"known-good"}\n'
