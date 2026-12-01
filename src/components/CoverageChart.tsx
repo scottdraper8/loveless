@@ -51,7 +51,7 @@ export function CoverageChart({ aggregates, totalByYear }: Readonly<CoverageChar
           itemStyle: { borderRadius: [0, 0, 0, 0] },
         },
         {
-          name: 'No lyrics',
+          name: 'Abstained / unclassified',
           type: 'bar',
           stack: 'coverage',
           data: years.map((y) => (totalByYear.get(y) ?? 0) - (classifiedByYear.get(y) ?? 0)),
@@ -65,7 +65,7 @@ export function CoverageChart({ aggregates, totalByYear }: Readonly<CoverageChar
     <>
       <EChart
         option={option}
-        label="Classified and abstained chart observations by year, with a data table below"
+        label="Classified and unclassified chart observations by year, with a data table below"
       />
       <details>
         <summary>View coverage data table</summary>
@@ -75,7 +75,7 @@ export function CoverageChart({ aggregates, totalByYear }: Readonly<CoverageChar
             <tr>
               <th scope="col">Year</th>
               <th scope="col">Classified</th>
-              <th scope="col">No lyrics or abstained</th>
+              <th scope="col">Abstained or unclassified</th>
               <th scope="col">Total observations</th>
             </tr>
           </thead>

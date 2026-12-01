@@ -57,11 +57,12 @@ export function buildSummaryQuery(filters: DatasetFilters, file = datasetFile): 
 }
 
 export function buildCoverageQuery(filters: DatasetFilters, file = datasetFile): string {
+  const totalExpression =
+    filters.chartType === 'weekly-hot-100' ? 'COUNT(*)' : 'COUNT(DISTINCT songId)'
   return `
-    SELECT year, COUNT(DISTINCT songId) AS total
+    SELECT year, ${totalExpression} AS total
     FROM ${fileReference(file)}
-    WHERE chartType = '${escapeSql(filters.chartType)}'
-    ${filters.genre !== 'all' ? `AND genre = '${escapeSql(filters.genre)}'` : ''}
+    WHERE ${whereClause(filters)}
     GROUP BY year
     ORDER BY year ASC
   `
