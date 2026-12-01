@@ -10,7 +10,7 @@
   "initial_active_worktree": "/var/home/scott/Repos/loveless",
   "integration_worktree": "/var/home/scott/Repos/loveless-build",
   "integration_worktree_clean_after_seed": true,
-  "integration_head": "b782e16a9bd4a39cea78cbb2c6db95b6b2609e8f",
+  "integration_head": "8894611505feaec30344c0a74a059d3adfe9c02a",
   "initial_overlay": {
     "base_commit": "0e5943f224c4a817e74b1c9573f2d3c4fd78fa3f",
     "paths": {
@@ -101,7 +101,7 @@
       "verification_commands":["pnpm install --frozen-lockfile","pnpm lint","pnpm typecheck","pnpm test","pre-commit run --all-files"],
       "estimated_agent_turns":7,
       "risk":"high",
-      "status":"ready"
+      "status":"running"
     },
     {
       "id":"u03-root-directory-routes",
@@ -196,10 +196,10 @@
     }
   ],
   "ledger": {
-    "agent_turns": 34,
+    "agent_turns": 35,
     "epochs_completed": 1,
     "started_at": "2026-12-01T05:51:35Z",
-    "updated_at": "2026-12-01T06:07:31Z",
+    "updated_at": "2026-12-01T06:09:57Z",
     "pause_reason": null
   }
 }
