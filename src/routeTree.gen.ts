@@ -10,43 +10,60 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as MethodologyRouteImport } from './routes/methodology'
+import { Route as LovelessRouteImport } from './routes/loveless'
+import { Route as LovelessIndexRouteImport } from './routes/loveless.index'
+import { Route as LovelessMethodologyRouteImport } from './routes/loveless.methodology'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MethodologyRoute = MethodologyRouteImport.update({
+const LovelessRoute = LovelessRouteImport.update({
+  id: '/loveless',
+  path: '/loveless',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovelessIndexRoute = LovelessIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LovelessRoute,
+} as any)
+const LovelessMethodologyRoute = LovelessMethodologyRouteImport.update({
   id: '/methodology',
   path: '/methodology',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => LovelessRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/methodology': typeof MethodologyRoute
+  '/loveless': typeof LovelessRouteWithChildren
+  '/loveless/methodology': typeof LovelessMethodologyRoute
+  '/loveless/': typeof LovelessIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/methodology': typeof MethodologyRoute
+  '/loveless/methodology': typeof LovelessMethodologyRoute
+  '/loveless': typeof LovelessIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/methodology': typeof MethodologyRoute
+  '/loveless': typeof LovelessRouteWithChildren
+  '/loveless/methodology': typeof LovelessMethodologyRoute
+  '/loveless/': typeof LovelessIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/methodology'
+  fullPaths: '/' | '/loveless' | '/loveless/methodology' | '/loveless/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/methodology'
-  id: '__root__' | '/' | '/methodology'
+  to: '/' | '/loveless/methodology' | '/loveless'
+  id: '__root__' | '/' | '/loveless' | '/loveless/methodology' | '/loveless/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  MethodologyRoute: typeof MethodologyRoute
+  LovelessRoute: typeof LovelessRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -58,19 +75,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/methodology': {
-      id: '/methodology'
-      path: '/methodology'
-      fullPath: '/methodology'
-      preLoaderRoute: typeof MethodologyRouteImport
+    '/loveless': {
+      id: '/loveless'
+      path: '/loveless'
+      fullPath: '/loveless'
+      preLoaderRoute: typeof LovelessRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/loveless/': {
+      id: '/loveless/'
+      path: '/'
+      fullPath: '/loveless/'
+      preLoaderRoute: typeof LovelessIndexRouteImport
+      parentRoute: typeof LovelessRoute
+    }
+    '/loveless/methodology': {
+      id: '/loveless/methodology'
+      path: '/methodology'
+      fullPath: '/loveless/methodology'
+      preLoaderRoute: typeof LovelessMethodologyRouteImport
+      parentRoute: typeof LovelessRoute
     }
   }
 }
 
+interface LovelessRouteChildren {
+  LovelessMethodologyRoute: typeof LovelessMethodologyRoute
+  LovelessIndexRoute: typeof LovelessIndexRoute
+}
+
+const LovelessRouteChildren: LovelessRouteChildren = {
+  LovelessMethodologyRoute: LovelessMethodologyRoute,
+  LovelessIndexRoute: LovelessIndexRoute,
+}
+
+const LovelessRouteWithChildren = LovelessRoute._addFileChildren(
+  LovelessRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  MethodologyRoute: MethodologyRoute,
+  LovelessRoute: LovelessRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
