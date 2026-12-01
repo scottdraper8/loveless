@@ -14,7 +14,13 @@
       "name": "song-analysis-staging"
     },
     "production": {
-      "name": "song-analysis"
+      "name": "song-analysis",
+      "r2_buckets": [
+        {
+          "binding": "DATA",
+          "bucket_name": "loveless-data"
+        }
+      ]
     }
   }
 }

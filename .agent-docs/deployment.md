@@ -17,7 +17,7 @@ Until a source and its permitted public uses are documented, the app must displa
 Wait until the repository's production configuration and user handoff name the final Worker and R2 binding. Then:
 
 1. Select the Cloudflare account that owns `scottdraper.io`. Confirm whether that domain is already using Cloudflare DNS. If it is not, review the existing DNS and email records before changing nameservers at the registrar; that change affects the whole domain.
-2. Create or use a **private production R2 bucket**. Do not enable public bucket access. Bind that bucket to the production Worker as `DATA`. Its active pointer is `published/manifest.json`; each release keeps immutable objects under `releases/<datasetVersion>/`, including its `manifest.json`, `song_analysis.parquet`, and `summary.json`.
+2. Create or use the **private production R2 bucket named `loveless-data`**. Do not enable public bucket access. The production Worker config binds it as `DATA`. Its active pointer is `published/manifest.json`; each release keeps immutable objects under `releases/<datasetVersion>/`, including its `manifest.json`, `song_analysis.parquet`, and `summary.json`.
 3. Attach `projects.scottdraper.io` to the production Worker using the routing method documented by the final configuration. Both `/` and `/loveless` must reach that same application.
 4. Create a narrowly scoped Cloudflare API token for the production deployment/publisher. Never use the Global API Key. Do not put the token in source files or chat.
 5. In the GitHub repository's single `production` environment, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets. Add production approval protection if you want a second person to approve a release.
