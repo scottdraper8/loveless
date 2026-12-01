@@ -6,13 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": ".output/public" },
   "observability": { "enabled": true },
-  "vars": {
-    "DATA_MANIFEST_KEY": "published/manifest.json"
-  },
   "env": {
-    "staging": {
-      "name": "song-analysis-staging"
-    },
     "production": {
       "name": "song-analysis",
       "r2_buckets": [

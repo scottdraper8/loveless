@@ -28,8 +28,7 @@
     "pipeline:source-dry-run": "tsx pipeline/src/cli.ts source-dry-run",
     "pipeline:publish-r2": "tsx pipeline/src/publish-r2.ts",
     "pipeline:rollback-r2": "tsx pipeline/src/rollback-r2.ts",
-    "cf-typegen": "wrangler types",
-    "deploy": "pnpm build && wrangler deploy"
+    "cf-typegen": "wrangler types"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "1.29.0",
