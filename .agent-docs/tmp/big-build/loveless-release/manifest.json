@@ -10,7 +10,7 @@
   "initial_active_worktree": "/var/home/scott/Repos/loveless",
   "integration_worktree": "/var/home/scott/Repos/loveless-build",
   "integration_worktree_clean_after_seed": true,
-  "integration_head": "8894611505feaec30344c0a74a059d3adfe9c02a",
+  "integration_head": "d56033875ef9d041adcaa52422931d8f64292ffe",
   "initial_overlay": {
     "base_commit": "0e5943f224c4a817e74b1c9573f2d3c4fd78fa3f",
     "paths": {
@@ -22,15 +22,15 @@
       "AGENTS.md": "7a6b0fe2df850f7d4e1772722fcf479ee61028221bd0329092b962e79b51c437"
     }
   },
-  "plan_revision": 3,
+  "plan_revision": 4,
   "integration_branch": "big-build/loveless-release/integration",
   "source_spec": {
     "path": ".agent-docs/loveless-build-brief.md",
-    "sha256": "8bd77537532fc7f8e0a6bcce52bff7e01fa79f45c6b5a997f44a1450cf3534eb"
+    "sha256": "9791cc12ef23d9afde08ebd717e8d18b780082ab075a4aeb7676642de16d4b44"
   },
   "work_order": {
     "path": ".agent-docs/tmp/big-build/loveless-release/work-order.md",
-    "sha256": "edf445fd7801cfc4803c28e494192d69da916cad1391152d18f15183aedb61cf"
+    "sha256": "15ac790cda1001c462c23177855f68db6ae039e50868e15e0a3a4d87cc13205d"
   },
   "requirements": [
     {
@@ -102,6 +102,12 @@
       ]
     },
     {
+      "id": "REQ-UNSTALE",
+      "acceptance": [
+        "The locally available Unstale CLI is initialized in personal mode with no release-note inference, used against an officially verified catalog for final pinned public dependencies, and manually reviewed without sharing decisions, tracking code/paths, or applying automatic updates."
+      ]
+    },
+    {
       "id": "REQ-PRECOMMIT",
       "acceptance": ["Repository-specific pre-commit checks run locally and independently in CI."]
     },
@@ -164,7 +170,7 @@
   ],
   "resource_envelope": {
     "max_concurrency": 3,
-    "projected_agent_turns": 74,
+    "projected_agent_turns": 78,
     "soft_agent_turns": 90,
     "hard_agent_turns": null,
     "soft_wall_clock_hours": 24,
@@ -179,7 +185,9 @@
     "pnpm test",
     "pnpm build",
     "pnpm pipeline:validate",
-    "pnpm audit --audit-level=high"
+    "pnpm audit --audit-level=high",
+    "unstale status",
+    "unstale advisories"
   ],
   "work_units": [
     {
@@ -248,7 +256,7 @@
       ],
       "estimated_agent_turns": 7,
       "risk": "high",
-      "status": "running"
+      "status": "integrated"
     },
     {
       "id": "u03-root-directory-routes",
@@ -422,6 +430,38 @@
       "status": "pending"
     },
     {
+      "id": "u10-personal-unstale-review",
+      "title": "Personal Unstale setup and dependency review",
+      "requirements": ["REQ-UNSTALE", "REQ-DEPS", "REQ-DEPENDABOT", "REQ-CLEAN", "REQ-PERSIST"],
+      "acceptance": [
+        "Initialize the exact-reported Unstale CLI using personal mode and no release-note inference; use only a primary-source-verified official catalog/service; run a useful baseline pinned-dependency/advisory review; record concise non-personal findings; make no automatic dependency changes; keep personal state out of Git and remove unused generated agent-specific integrations."
+      ],
+      "scope": [
+        ".unstale/**",
+        "Generated agent skill/integration files",
+        "AGENTS.md",
+        "Dependency-review guidance"
+      ],
+      "non_scope": [
+        "Shared decision ledger",
+        "Optional shared-coverage contributions",
+        "Release-note model providers",
+        "Code/path/secret disclosure",
+        "Automatic package updates",
+        "Unreviewed project dependencies"
+      ],
+      "dependencies": ["u01-architecture-rights-legacy"],
+      "verification_commands": [
+        "Check exact `unstale --version`",
+        "Validate resulting config and Git visibility",
+        "Run `unstale status` and `unstale advisories` with inference disabled",
+        "Review current pinned dependency coverage and confirm no personal state is tracked"
+      ],
+      "estimated_agent_turns": 4,
+      "risk": "moderate",
+      "status": "integrated"
+    },
+    {
       "id": "u09-independent-release-review-legacy-cleanup",
       "title": "Independent integration/release review and conditional legacy cleanup",
       "requirements": [
@@ -437,6 +477,7 @@
         "REQ-DATA-UX",
         "REQ-LICENSE",
         "REQ-DEPS",
+        "REQ-UNSTALE",
         "REQ-PRECOMMIT",
         "REQ-NOBYPASS",
         "REQ-DEPENDABOT",
@@ -466,13 +507,15 @@
         "u05-private-r2-endpoint-publisher",
         "u06-loveless-dashboard-routes",
         "u07-license-user-docs-cleanup",
-        "u08-production-workflows"
+        "u08-production-workflows",
+        "u10-personal-unstale-review"
       ],
       "verification_commands": [
         "Full CI-equivalent suite",
         "Browser route/data smoke tests",
         "R2 range/promotion negatives",
         "Staging-reference search",
+        "Repeat Unstale status/advisory review against final dependency pins",
         "Diff review"
       ],
       "estimated_agent_turns": 9,
@@ -481,10 +524,10 @@
     }
   ],
   "ledger": {
-    "agent_turns": 35,
-    "epochs_completed": 1,
+    "agent_turns": 50,
+    "epochs_completed": 2,
     "started_at": "2026-12-01T05:51:35Z",
-    "updated_at": "2026-12-01T06:09:57Z",
+    "updated_at": "2026-12-01T14:36:55Z",
     "pause_reason": null
   }
 }

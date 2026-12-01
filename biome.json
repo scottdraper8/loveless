@@ -5,6 +5,7 @@
       "**",
       "!dist",
       "!.output",
+      "!.unstale",
       "!.wrangler",
       "!public/data",
       "!public/vendor/duckdb",
