@@ -1,9 +1,10 @@
-import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { DuckDBInstance } from '@duckdb/node-api'
 import type { SongAnalysis } from './domain'
 import { assertQuality } from './quality'
+import { assertPublicationRights } from './rights'
 import {
   type DatasetManifest,
   type DatasetSummary,
@@ -13,24 +14,96 @@ import {
 } from './schema'
 import { exposureWeighted, songWeighted, type YearThemeAggregate } from './statistics'
 
-export const parquetPath = resolve('public/data/song_analysis.parquet')
 export const manifestPath = resolve('public/data/manifest.json')
-export const summaryPath = resolve('public/data/summary.json')
 
-export async function writeParquet(rows: SongAnalysis[]): Promise<void> {
-  await mkdir(dirname(parquetPath), { recursive: true })
-  songAnalysisSchema.array().parse(rows)
-  const temporaryDirectory = await mkdtemp(join(dirname(parquetPath), '.song-analysis-'))
-  const temporaryJson = join(temporaryDirectory, 'song_analysis.json')
+export async function publishDataset(
+  rows: SongAnalysis[],
+  options: {
+    limitations?: string[]
+    datasetVersion?: string
+    sourceMetadata?: DatasetManifest['sourceMetadata']
+    outputDirectory?: string
+    rightsRecordPath?: string
+  } = {},
+): Promise<DatasetManifest> {
+  const quality = assertQuality(rows)
+  if (rows.length === 0) throw new Error('Cannot publish an empty dataset')
+  const outputDirectory = resolve(options.outputDirectory ?? dirname(manifestPath))
+  await assertPublicationRights(Object.keys(quality.sourceCounts), options.rightsRecordPath)
+
+  const datasetVersion = options.datasetVersion ?? `dataset-${hashRows(rows).slice(0, 16)}`
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(datasetVersion)) {
+    throw new Error('Dataset version must be a safe single path segment')
+  }
+  const generatedAt = new Date().toISOString()
+  const releaseDirectory = join(outputDirectory, 'releases', datasetVersion)
+  await mkdir(outputDirectory, { recursive: true })
+  const temporaryDirectory = await mkdtemp(join(outputDirectory, '.song-analysis-'))
   const temporaryParquet = join(temporaryDirectory, 'song_analysis.parquet')
+  const temporarySummary = join(temporaryDirectory, 'summary.json')
+  const temporaryManifest = join(outputDirectory, `.manifest-${randomUUID()}.json`)
+  try {
+    songAnalysisSchema.array().parse(rows)
+    await writeParquetFile(rows, temporaryParquet)
+    const summary = buildSummaryAsset(rows, datasetVersion, generatedAt)
+    await writeFile(temporarySummary, `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
+    const manifest = manifestSchema.parse({
+      schemaVersion: 1,
+      status: 'published',
+      datasetVersion,
+      generatedAt,
+      rowCount: rows.length,
+      yearRange: quality.yearRange,
+      sources: Object.keys(quality.sourceCounts).sort(),
+      sourceMetadata: options.sourceMetadata,
+      files: [
+        {
+          name: 'song_analysis.parquet',
+          path: `/data/releases/${datasetVersion}/song_analysis.parquet`,
+          rows: rows.length,
+          ...(await fileMetadata(temporaryParquet)),
+        },
+        {
+          name: 'summary.json',
+          path: `/data/releases/${datasetVersion}/summary.json`,
+          rows: Object.values(summary.chartTypes).reduce(
+            (total, slice) => total + slice.aggregates.length,
+            0,
+          ),
+          ...(await fileMetadata(temporarySummary)),
+        },
+      ],
+      limitations: options.limitations ?? [
+        'Chart records are source observations; songs without authorized analysis evidence are explicit abstentions.',
+        'Lexical baseline scores are not human-validated semantic labels or calibrated probabilities.',
+      ],
+    })
+    await writeFile(temporaryManifest, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
+    await mkdir(dirname(releaseDirectory), { recursive: true })
+    try {
+      await stat(releaseDirectory)
+      throw new Error(`Dataset version already exists: ${datasetVersion}`)
+    } catch (error) {
+      if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') throw error
+    }
+    await rename(temporaryDirectory, releaseDirectory)
+    await rename(temporaryManifest, join(outputDirectory, 'manifest.json'))
+    return manifest
+  } finally {
+    await rm(temporaryDirectory, { recursive: true, force: true })
+    await rm(temporaryManifest, { force: true })
+  }
+}
 
+async function writeParquetFile(rows: SongAnalysis[], path: string): Promise<void> {
+  const temporaryJson = `${path}.json`
   try {
     await writeFile(temporaryJson, JSON.stringify(rows), 'utf8')
     const instance = await DuckDBInstance.create(':memory:')
     const connection = await instance.connect()
     try {
       const jsonPath = temporaryJson.replaceAll("'", "''")
-      const outputPath = temporaryParquet.replaceAll("'", "''")
+      const outputPath = path.replaceAll("'", "''")
       await connection.run(
         `COPY (SELECT * FROM read_json_auto('${jsonPath}')) TO '${outputPath}' (FORMAT PARQUET, COMPRESSION ZSTD)`,
       )
@@ -38,84 +111,8 @@ export async function writeParquet(rows: SongAnalysis[]): Promise<void> {
       connection.closeSync()
       await instance.closeSync()
     }
-    await rename(temporaryParquet, parquetPath)
   } finally {
-    await rm(temporaryDirectory, { recursive: true, force: true })
-  }
-}
-
-export async function writeManifest(
-  rows: SongAnalysis[],
-  options: {
-    limitations?: string[]
-    datasetVersion?: string
-    status?: 'fixture' | 'published'
-    sourceMetadata?: DatasetManifest['sourceMetadata']
-  } = {},
-): Promise<DatasetManifest> {
-  const quality = assertQuality(rows)
-  const datasetVersion = options.datasetVersion ?? `dataset-${hashRows(rows).slice(0, 16)}`
-  const generatedAt = new Date().toISOString()
-  const summary = await writeSummary(rows, datasetVersion, generatedAt)
-  const file = await fileMetadata(parquetPath)
-  const summaryFile = await fileMetadata(summaryPath)
-  const manifest = manifestSchema.parse({
-    schemaVersion: 1,
-    status: options.status ?? 'fixture',
-    datasetVersion,
-    generatedAt,
-    rowCount: rows.length,
-    yearRange: quality.yearRange,
-    sources: Object.keys(quality.sourceCounts).sort(),
-    sourceMetadata: options.sourceMetadata,
-    files: [
-      {
-        name: 'song_analysis.parquet',
-        path: '/data/song_analysis.parquet',
-        rows: rows.length,
-        ...file,
-      },
-      {
-        name: 'summary.json',
-        path: '/data/summary.json',
-        rows: Object.values(summary.chartTypes).reduce(
-          (total, slice) => total + slice.aggregates.length,
-          0,
-        ),
-        ...summaryFile,
-      },
-    ],
-    limitations: options.limitations ?? [
-      'Fixture data only; Billboard and lyric adapters are not connected yet.',
-      'Theme scores are a deterministic lexical baseline, not human-validated semantic labels.',
-    ],
-  })
-  const temporaryDirectory = await mkdtemp(join(dirname(manifestPath), '.song-analysis-'))
-  const temporaryManifest = join(temporaryDirectory, 'manifest.json')
-  try {
-    await writeFile(temporaryManifest, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
-    await rename(temporaryManifest, manifestPath)
-    return manifest
-  } finally {
-    await rm(temporaryDirectory, { recursive: true, force: true })
-  }
-}
-
-export async function writeSummary(
-  rows: SongAnalysis[],
-  datasetVersion: string,
-  generatedAt = new Date().toISOString(),
-): Promise<DatasetSummary> {
-  const summary = buildSummaryAsset(rows, datasetVersion, generatedAt)
-  await mkdir(dirname(summaryPath), { recursive: true })
-  const temporaryDirectory = await mkdtemp(join(dirname(summaryPath), '.song-analysis-'))
-  const temporarySummary = join(temporaryDirectory, 'summary.json')
-  try {
-    await writeFile(temporarySummary, `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
-    await rename(temporarySummary, summaryPath)
-    return summary
-  } finally {
-    await rm(temporaryDirectory, { recursive: true, force: true })
+    await rm(temporaryJson, { force: true })
   }
 }
 
@@ -143,21 +140,72 @@ export async function readManifest(): Promise<DatasetManifest> {
 }
 
 export async function readSummary(): Promise<DatasetSummary> {
-  return datasetSummarySchema.parse(JSON.parse(await readFile(summaryPath, 'utf8')))
+  const manifest = await readManifest()
+  const summary = manifest.files.find((file) => file.name === 'summary.json')
+  if (!summary) throw new Error('Manifest does not include summary.json')
+  return datasetSummarySchema.parse(
+    JSON.parse(await readFile(resolve('public', `.${summary.path}`), 'utf8')),
+  )
+}
+
+export function manifestFilePath(manifest: DatasetManifest, name: string): string {
+  const file = manifest.files.find((candidate) => candidate.name === name)
+  if (!file) throw new Error(`Manifest does not include ${name}`)
+  const publicRoot = resolve('public')
+  const filePath = resolve(publicRoot, `.${file.path}`)
+  const relativePath = relative(publicRoot, filePath)
+  if (relativePath.startsWith('..') || isAbsolute(relativePath)) {
+    throw new Error(`Manifest file path escapes the public asset directory: ${file.path}`)
+  }
+  return filePath
 }
 
 export async function verifyManifestFiles(manifest: DatasetManifest): Promise<void> {
   for (const file of manifest.files) {
-    const publicRoot = resolve('public')
-    const filePath = resolve(publicRoot, `.${file.path}`)
-    const relativePath = relative(publicRoot, filePath)
-    if (relativePath.startsWith('..') || isAbsolute(relativePath)) {
-      throw new Error(`Manifest file path escapes the public asset directory: ${file.path}`)
-    }
+    const filePath = manifestFilePath(manifest, file.name)
     const metadata = await fileMetadata(filePath)
     if (metadata.bytes !== file.bytes || metadata.sha256 !== file.sha256) {
       throw new Error(`Manifest checksum mismatch: ${file.path}`)
     }
+  }
+}
+
+/** Allows a clean rights-closed checkout to validate without inventing a dataset. */
+export async function assertNoReleaseArtifactsWithoutManifest(
+  dataDirectory = dirname(manifestPath),
+): Promise<void> {
+  const manifestExists = await stat(join(dataDirectory, 'manifest.json'))
+    .then(() => true)
+    .catch((error: unknown) => {
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') {
+        return false
+      }
+      throw error
+    })
+  if (manifestExists)
+    throw new Error('Cannot use the no-release check when an active manifest exists')
+
+  const findFiles = async (directory: string): Promise<string[]> => {
+    const entries = await readdir(directory, { withFileTypes: true }).catch((error: unknown) => {
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') {
+        return []
+      }
+      throw error
+    })
+    const files: string[] = []
+    for (const entry of entries) {
+      const path = join(directory, entry.name)
+      if (entry.isDirectory()) files.push(...(await findFiles(path)))
+      else files.push(path)
+    }
+    return files
+  }
+
+  const artifacts = await findFiles(dataDirectory)
+  if (artifacts.length > 0) {
+    throw new Error(
+      `Public data artifacts exist without an active manifest: ${artifacts.join(', ')}`,
+    )
   }
 }
 

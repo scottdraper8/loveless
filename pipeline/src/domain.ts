@@ -95,7 +95,7 @@ export function classifyLyrics(text: string): ThemeClassification {
 export function flattenAnalysis(
   appearance: ChartAppearance,
   classification: ReturnType<typeof classifyLyrics>,
-  provenance = 'pipeline/fixtures/songs.json',
+  provenance = 'synthetic-test-input',
 ): SongAnalysis {
   return {
     ...appearance,

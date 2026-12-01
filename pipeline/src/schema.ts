@@ -103,7 +103,7 @@ export const datasetSliceSummarySchema = z.object({
 
 export const datasetSummarySchema = z.object({
   schemaVersion: z.literal(1),
-  datasetVersion: z.string().min(1),
+  datasetVersion: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/),
   generatedAt: z.iso.datetime(),
   chartTypes: z.object({
     'weekly-hot-100': datasetSliceSummarySchema,
@@ -113,8 +113,8 @@ export const datasetSummarySchema = z.object({
 
 export const manifestSchema = z.object({
   schemaVersion: z.literal(1),
-  status: z.enum(['fixture', 'published']),
-  datasetVersion: z.string().min(1),
+  status: z.literal('published'),
+  datasetVersion: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/),
   generatedAt: z.iso.datetime(),
   rowCount: z.int().nonnegative(),
   yearRange: z.array(z.int()).max(2),
