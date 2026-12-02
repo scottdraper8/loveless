@@ -42,6 +42,7 @@ jobs:
           pre-commit run --all-files
       - run: pnpm typecheck
       - run: pnpm test -- --run
+      - run: pnpm routes:check
       - name: Build fixture dataset and application
         run: pnpm build
         env:

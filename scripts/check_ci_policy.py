@@ -24,6 +24,7 @@ CI_GATES = {
     "pre-commit": "pre-commit run --all-files",
     "typecheck": "pnpm typecheck",
     "application tests": "pnpm test -- --run",
+    "server-rendered route checks": "pnpm routes:check",
     "build": "pnpm build",
     "pipeline validation": "pnpm pipeline:validate",
     "dependency audit": "pnpm audit --audit-level=high",
