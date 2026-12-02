@@ -15,6 +15,8 @@ TanStack Start owns these page routes:
 
 The root shell has one owner. Loveless routes must not claim or shadow `/`. The Worker handles SSR/server functions and serves the built app assets. Unknown routes return a deliberate not-found response. Route tests must exercise direct requests and browser refreshes, not only client-side navigation.
 
+TanStack Start's server functions use the application-wide `/_serverFn/<id>` RPC path. This is a reserved framework transport shared by projects in the app, not a Loveless page or data URL; project pages stay under their named prefix, and analytical data stays under `/loveless/data/`. Built client assets also share the app's `/assets/` path.
+
 All application-owned analytical data URLs stay under `/loveless/` so they do not collide with the directory or future projects. The production data handler will read only allowlisted, immutable object keys through a private R2 binding. Its HTTP contract is: `206 Partial Content` with correct `Content-Range`, `Content-Length`, and `Accept-Ranges: bytes` for a satisfiable range; `416 Range Not Satisfiable` for an invalid or unsatisfiable range; a bodyless `HEAD` with the representation headers a `GET` would return; and `304 Not Modified` for a valid conditional request. An un-ranged `GET` may return `200`, but the browser must never silently fall back to downloading the entire file after range failure. The bucket is never exposed with public access or browser credentials. The DuckDB-WASM binary remains on its explicitly version-pinned CDN unless a future measured need justifies self-hosting it.
 
 ## Rights-closed publishing

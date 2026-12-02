@@ -67,6 +67,8 @@ jobs:
         run: pnpm typecheck
       - name: Test pipeline and application logic
         run: pnpm test -- --run
+      - name: Check server-rendered routes
+        run: pnpm routes:check
       - name: Build fixture dataset and application
         run: pnpm build
         env:
