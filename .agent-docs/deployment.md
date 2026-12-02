@@ -2,7 +2,7 @@
 
 This project is designed for **one production Cloudflare Worker**. It serves the projects directory at `https://projects.scottdraper.io/` and the Loveless dashboard under `https://projects.scottdraper.io/loveless`. There is no staging Worker or staging deployment option.
 
-This document describes the intended setup; it does not mean Cloudflare is configured. No account, DNS, token, bucket, GitHub secret, or live deployment has been changed by the project build.
+This document describes the setup and the controls it needs. Reading it does not change Cloudflare or GitHub settings; each resource, secret, DNS change, and deployment must be configured through its service.
 
 ## What the Worker will do
 
@@ -20,7 +20,11 @@ The production configuration is ready for you to wire up. Complete these steps w
 2. Create or use the **private production R2 bucket named `loveless-data`**. Do not enable public bucket access. The production Worker config binds it as `DATA`. Its active pointer is `published/manifest.json`; each release keeps immutable objects under `releases/<datasetVersion>/`, including its `manifest.json`, `song_analysis.parquet`, and `summary.json`.
 3. In Workers & Pages, choose **Create application > Start with Hello World!**, name the Worker `loveless`, and deploy it. This creates the Worker so GitHub can use a token scoped only to that Worker. Leave its temporary `workers.dev` address alone; attach the production domain after the GitHub deployment replaces the starter app. If you instead let Wrangler create a missing Worker, the first deployment token needs **Workers Admin** at the Workers product scope; replace it with a Worker-scoped token afterward. Never use the Global API Key. For data publishing, create separate R2 S3 credentials with **Object Read & Write** access scoped only to `loveless-data`. Do not put credentials in source files or chat.
 4. In the GitHub repository, protect `main` and require the CI check `Validate application and pipeline` before changes can merge. Create one `production` environment, restrict it to `main`, and add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY` as environment secrets. The deploy workflow uses the Cloudflare token and account ID. The data workflow uses the account ID, bucket name, and R2 credentials. `CLOUDFLARE_ACCOUNT_ID` and `R2_BUCKET_NAME` are identifiers rather than passwords, but this repository reads them from GitHub secrets. Set `R2_BUCKET_NAME` to exactly `loveless-data`. Configure required reviewers if another person must approve production work.
-5. Create a Cloudflare API token with **Individual Workers Editor** access scoped to `loveless`, then add it as `CLOUDFLARE_API_TOKEN`. Start the deployment workflow manually from `main`; it updates the Worker with the production application.
+5. Create an account-owned Cloudflare API token with these policies:
+   - **Individual Workers Editor** scoped to the existing Worker `loveless`.
+   - **Workers R2 Storage Metadata Read** for the R2 bucket metadata that Wrangler checks for the `DATA` binding. If Cloudflare lets you scope this permission to a bucket, select only `loveless-data`. This permission reads bucket metadata; it does not grant access to object contents. Do not add `Workers R2 Storage Read`, `Workers R2 Storage Write`, or bucket-item access to the deployment token.
+
+   Wrangler's production deploy checks `/accounts/<account-id>/r2/buckets/loveless-data`; a deployment attempt with only the Worker policy failed at this metadata request with authentication error 10000. Cloudflare's R2 bucket-list API accepts `Workers R2 Storage Metadata Read` for metadata access. Confirm `CLOUDFLARE_ACCOUNT_ID` names the account that owns both the Worker and bucket. Add the token as the GitHub `production` environment secret `CLOUDFLARE_API_TOKEN`. If you edit the existing token and Cloudflare keeps its value, the secret does not need replacing; if you create a replacement token, update the secret without sharing its value. Start the deployment workflow manually from `main`; it deploys the production application code.
 6. After the Worker exists, attach `projects.scottdraper.io` as its **Custom Domain**. Check whether that hostname already has a DNS record or serves a site before changing it. An existing CNAME must be handled before Cloudflare can add the Custom Domain, so plan a cutover first if it is in use. Cloudflare creates the DNS record and certificate; all paths on the hostname, including `/` and `/loveless`, go to the Worker. See [Cloudflare's Custom Domains guide](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
 7. Review and record source permissions in `pipeline/rights.json` before starting a data release. The manual publication workflow checks those permissions and validates the candidate before any R2 write; missing or denied permissions stop the run. The data workflow publishes a validated immutable release and then promotes its active pointer. It is separate from code deployment and does not create the Worker.
 
@@ -28,7 +32,7 @@ The workflows are manually triggered and restricted to `main`; both share one no
 
 ## Local checks do not deploy
 
-Code, fixtures, and mock-R2 tests can validate application behavior locally. They cannot prove that your account's DNS, Worker route, binding, caching, or production R2 byte-range behavior is correct. After you configure Cloudflare, perform the documented production smoke test. This build does not run that test for you or make the production deployment.
+Code, fixtures, and mock-R2 tests can validate application behavior locally. They cannot prove that your account's DNS, Worker route, binding, caching, or production R2 byte-range behavior is correct. After the deployment succeeds and you attach the custom domain, perform the documented production smoke test. A code deployment does not upload or publish an analytical dataset.
 
 ## Source archive served by the application
 
