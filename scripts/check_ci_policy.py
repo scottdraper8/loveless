@@ -213,15 +213,15 @@ def validate(root: Path) -> list[str]:
         ):
             errors.append("wrangler.jsonc: production must bind R2 bucket loveless-data as DATA")
         if (
-            wrangler.get("name") != "song-analysis"
+            wrangler.get("name") != "loveless"
             or not isinstance(environments, dict)
             or set(environments) != {"production"}
         ):
-            errors.append("wrangler.jsonc: exactly one song-analysis production Worker environment is allowed")
+            errors.append("wrangler.jsonc: exactly one loveless production Worker environment is allowed")
         if "vars" in wrangler:
             errors.append("wrangler.jsonc: unused Worker vars must be removed")
-        if production.get("name") != "song-analysis":
-            errors.append("wrangler.jsonc: production environment must retain Worker name song-analysis")
+        if production.get("name") != "loveless":
+            errors.append("wrangler.jsonc: production environment must retain Worker name loveless")
 
     for filename in PRODUCTION_WORKFLOWS:
         path = workflows / filename

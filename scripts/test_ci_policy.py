@@ -184,10 +184,10 @@ updates:
         (self.root / "wrangler.jsonc").write_text(
             json.dumps(
                 {
-                    "name": "song-analysis",
+                    "name": "loveless",
                     "env": {
                         "production": {
-                            "name": "song-analysis",
+                            "name": "loveless",
                             "r2_buckets": [{"binding": "DATA", "bucket_name": "loveless-data"}]
                         }
                     }
