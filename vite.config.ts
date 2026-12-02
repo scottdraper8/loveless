@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'

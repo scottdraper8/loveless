@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { EChartsOption } from 'echarts'
 import { useMemo } from 'react'
 import type { ThemeAggregate, ThemeKey } from '~/lib/data'
@@ -24,7 +27,7 @@ export function DecadeChart({ data }: Readonly<{ data: ThemeAggregate[] }>) {
     const decadeKeys = [...decades.keys()].sort((a, b) => a - b)
 
     return {
-      animationDuration: 400,
+      animation: false,
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
@@ -51,12 +54,48 @@ export function DecadeChart({ data }: Readonly<{ data: ThemeAggregate[] }>) {
     }
   }, [data])
 
-  if (data.length < 3) return null
+  if (data.length < 3) return <p>At least three years of data are needed for this comparison.</p>
 
   return (
-    <EChart
-      option={option}
-      style={{ width: '100%', height: Math.max(200, data.length * 4 + 120) }}
-    />
+    <>
+      <EChart option={option} label="Theme composition by decade, with a data table below" />
+      <details>
+        <summary>View decade data table</summary>
+        <table>
+          <caption>Average theme scores by decade</caption>
+          <thead>
+            <tr>
+              <th scope="col">Decade</th>
+              {themes.map((theme) => (
+                <th scope="col" key={theme}>
+                  {themeLabels[theme]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[...new Set(data.map((row) => Math.floor(row.year / 10) * 10))]
+              .sort((a, b) => a - b)
+              .map((decade) => {
+                const years = data.filter((row) => Math.floor(row.year / 10) * 10 === decade)
+                return (
+                  <tr key={decade}>
+                    <th scope="row">{decade}s</th>
+                    {themes.map((theme) => (
+                      <td key={theme}>
+                        {(
+                          (years.reduce((sum, row) => sum + row[theme], 0) / years.length) *
+                          100
+                        ).toFixed(1)}
+                        %
+                      </td>
+                    ))}
+                  </tr>
+                )
+              })}
+          </tbody>
+        </table>
+      </details>
+    </>
   )
 }

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { describe, expect, it } from 'vitest'
 import { analyzeAppearances } from './analysis'
 import type { ChartAppearance } from './domain'
@@ -15,18 +18,21 @@ const appearance = (songId: string): ChartAppearance => ({
   genre: 'pop',
 })
 
-describe('lyric analysis pipeline', () => {
-  it('joins available lyric evidence and preserves missing records as abstentions', async () => {
+describe('analysis evidence join', () => {
+  it('preserves missing evidence as abstentions without dropping chart records', async () => {
     const rows = await analyzeAppearances(
       [appearance('known'), appearance('missing')],
       async (row) =>
         row.songId === 'known'
-          ? { text: 'I promise forever, together, always.', provenance: 'licensed:test' }
+          ? {
+              text: 'we choose each other and stay together forever',
+              provenance: 'synthetic-test-input',
+            }
           : null,
     )
 
     expect(rows[0]?.classificationStatus).toBe('baseline')
-    expect(rows[0]?.provenance).toBe('licensed:test')
+    expect(rows[0]?.provenance).toBe('synthetic-test-input')
     expect(rows[1]?.classificationStatus).toBe('abstained')
     expect(rows[1]?.confidence).toBe(0.25)
     expect(rows[1]?.provenance).toBe('missing-lyrics:test')

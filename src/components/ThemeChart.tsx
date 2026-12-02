@@ -1,5 +1,8 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { EChartsOption } from 'echarts'
-import { useCallback, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import type { ThemeAggregate, ThemeKey } from '~/lib/data'
 import { themeLabels } from '~/lib/data'
 import { EChart } from './EChart'
@@ -19,7 +22,7 @@ export function ThemeChart({ data, onYearRangeChange }: Readonly<ThemeChartProps
 
   const option: EChartsOption = useMemo(
     () => ({
-      animationDuration: 500,
+      animation: false,
       tooltip: {
         trigger: 'axis',
         valueFormatter: (value: unknown) => `${(Number(value) * 100).toFixed(1)}%`,
@@ -66,32 +69,39 @@ export function ThemeChart({ data, onYearRangeChange }: Readonly<ThemeChartProps
 
   return (
     <>
-      <EChart option={option} className="chart chart-hero" onEvents={onEvents} />
-      <table className="sr-only">
-        <caption>Theme prevalence by year</caption>
-        <thead>
-          <tr>
-            <th scope="col">Year</th>
-            <th scope="col">Observations</th>
-            {themes.map((t) => (
-              <th scope="col" key={t}>
-                {themeLabels[t]}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((row) => (
-            <tr key={row.year}>
-              <th scope="row">{row.year}</th>
-              <td>{row.denominator}</td>
+      <EChart
+        option={option}
+        label="Theme prevalence by year, with a data table below"
+        onEvents={onEvents}
+      />
+      <details>
+        <summary>View theme prevalence data table</summary>
+        <table>
+          <caption>Theme prevalence by year</caption>
+          <thead>
+            <tr>
+              <th scope="col">Year</th>
+              <th scope="col">Observations</th>
               {themes.map((t) => (
-                <td key={t}>{(row[t] * 100).toFixed(1)}%</td>
+                <th scope="col" key={t}>
+                  {themeLabels[t]}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((row) => (
+              <tr key={row.year}>
+                <th scope="row">{row.year}</th>
+                <td>{row.denominator}</td>
+                {themes.map((t) => (
+                  <td key={t}>{(row[t] * 100).toFixed(1)}%</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </>
   )
 }

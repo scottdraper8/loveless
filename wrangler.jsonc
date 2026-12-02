@@ -1,20 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "song-analysis",
+  "name": "loveless",
   "main": "@tanstack/react-start/server-entry",
   "compatibility_date": "2026-08-19",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": ".output/public" },
   "observability": { "enabled": true },
-  "vars": {
-    "DATA_MANIFEST_KEY": "published/manifest.json"
-  },
   "env": {
-    "staging": {
-      "name": "song-analysis-staging"
-    },
     "production": {
-      "name": "song-analysis"
+      "name": "loveless",
+      "r2_buckets": [
+        {
+          "binding": "DATA",
+          "bucket_name": "loveless-data"
+        }
+      ]
     }
   }
 }

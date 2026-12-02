@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // The WASM binary is larger than Cloudflare Workers' per-asset limit. Keep the
 // version pinned here until the production R2 self-hosting gate is configured.
 const duckDbVersion = '1.29.0'

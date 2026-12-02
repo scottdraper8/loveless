@@ -11,15 +11,13 @@ node_modules/
 .wrangler/
 dist/
 public/vendor/duckdb/
-.cache/song-analysis/
+public/source.tar.gz
 
 # Test and coverage output
 coverage/
 
-# Generated data
-public/data/*.parquet
-public/data/manifest.json
-public/data/summary.json
+# Private local release artifacts
+.cache/loveless-data/
 
 # Environment and local overrides
 .env

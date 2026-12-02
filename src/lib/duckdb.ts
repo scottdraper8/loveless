@@ -1,5 +1,9 @@
+// Copyright (C) 2026 Scott Draper
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { AsyncDuckDB, AsyncDuckDBConnection } from '@duckdb/duckdb-wasm'
 import type { DatasetSnapshot, DatasetSummary, SongRow, ThemeAggregate } from './data'
+import { createDatasetLoader } from './dataset-loader'
 import { duckDbBundle } from './duckdb-assets'
 import {
   buildAggregateQuery,
@@ -19,7 +23,7 @@ export class SongDataset {
     private readonly connection: AsyncDuckDBConnection,
   ) {}
 
-  static async open(url = '/data/song_analysis.parquet'): Promise<SongDataset> {
+  static async open(url: string): Promise<SongDataset> {
     const duckdb = await import('@duckdb/duckdb-wasm')
     const worker = new Worker(duckDbBundle.mainWorker)
     const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(), worker)
@@ -27,18 +31,10 @@ export class SongDataset {
       await db.instantiate(duckDbBundle.mainModule, duckDbBundle.pthreadWorker)
       await db.registerFileURL(datasetFile, url, duckdb.DuckDBDataProtocol.HTTP, true)
     } catch (rangeReadError) {
-      try {
-        // Some development servers do not support HTTP range requests. The
-        // buffer fallback preserves local DX while production uses range reads.
-        const response = await fetch(url)
-        if (!response.ok) throw new Error(`Dataset request failed: ${response.status}`)
-        await db.registerFileBuffer(datasetFile, new Uint8Array(await response.arrayBuffer()))
-      } catch (bufferError) {
-        await db.terminate()
-        throw new Error('Unable to register the Parquet dataset', {
-          cause: bufferError instanceof Error ? bufferError : rangeReadError,
-        })
-      }
+      await db.terminate()
+      throw new Error('Unable to register the Parquet dataset with byte-range reads', {
+        cause: rangeReadError,
+      })
     }
 
     try {
@@ -86,14 +82,10 @@ export class SongDataset {
   }
 }
 
-let datasetPromise: Promise<SongDataset> | undefined
+const loadSongDataset = createDatasetLoader((url: string) => SongDataset.open(url))
 
-export function getSongDataset(): Promise<SongDataset> {
-  datasetPromise ??= SongDataset.open().catch((error: unknown) => {
-    datasetPromise = undefined
-    throw error
-  })
-  return datasetPromise
+export function getSongDataset(url: string): Promise<SongDataset> {
+  return loadSongDataset(url)
 }
 
 function toAggregate(row: Record<string, unknown>): ThemeAggregate {
