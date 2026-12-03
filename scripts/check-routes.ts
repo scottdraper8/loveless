@@ -49,12 +49,12 @@ try {
   assert(dashboard.response.status === 200, `GET /loveless returned ${dashboard.response.status}`)
   assert(
     dashboard.html.includes('<h1>Loveless</h1>') &&
-      dashboard.html.includes('No authorized dataset is currently published'),
-    'GET /loveless did not SSR the honest rights-closed state',
+      dashboard.html.includes('No analytical dataset is currently published'),
+    'GET /loveless did not SSR the unpublished state',
   )
   assert(
     !dashboard.html.includes('song_analysis.parquet') && !dashboard.html.includes('.wasm'),
-    'The rights-closed initial response references detailed data or WASM assets',
+    'The unpublished initial response references detailed data or WASM assets',
   )
 
   const methodology = await request('/loveless/methodology')
