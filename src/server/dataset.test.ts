@@ -8,7 +8,7 @@ describe('dashboard release state', () => {
   it('keeps the dashboard explicitly closed when no private R2 binding is available', async () => {
     await expect(loadDatasetState(undefined)).resolves.toEqual({
       status: 'closed',
-      message: 'No authorized dataset is currently published.',
+      message: 'No analytical dataset is currently published.',
     })
   })
 })

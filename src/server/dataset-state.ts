@@ -18,7 +18,7 @@ type PublishedDataset = {
 
 export type DatasetState = PublishedDataset | { status: 'closed'; message: string }
 
-/** Read the same allowlisted objects served by /loveless/data; absent rights/release stays closed. */
+/** Read the same allowlisted objects served by /loveless/data; absent release stays closed. */
 export async function loadDatasetState(bucket: PrivateR2Bucket | undefined): Promise<DatasetState> {
   try {
     const manifestResponse = await handleLovelessDataRequest(
@@ -26,7 +26,7 @@ export async function loadDatasetState(bucket: PrivateR2Bucket | undefined): Pro
       bucket,
     )
     if (!manifestResponse.ok) {
-      return { status: 'closed', message: 'No authorized dataset is currently published.' }
+      return { status: 'closed', message: 'No analytical dataset is currently published.' }
     }
 
     const manifest = manifestSchema.parse(await manifestResponse.json())

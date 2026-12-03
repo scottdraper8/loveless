@@ -52,6 +52,18 @@ describe('rights-gated dataset publication', () => {
     if (temporaryRoot) await rm(temporaryRoot, { recursive: true, force: true })
   })
 
+  it('rejects a chart-only candidate before creating release artifacts', async () => {
+    temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-no-analysis-'))
+    const outputDirectory = join(temporaryRoot, 'release-root')
+    const abstained = syntheticAppearances.map((appearance) =>
+      flattenAnalysis(appearance, classifyLyrics('')),
+    )
+    await expect(publishDataset(abstained, { outputDirectory })).rejects.toThrow(
+      'no classified songs',
+    )
+    await expect(access(outputDirectory)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
   it('accepts a clean no-release directory and rejects orphaned release data', async () => {
     temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-no-release-'))
     const dataDirectory = join(temporaryRoot, 'data')

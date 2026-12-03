@@ -342,8 +342,8 @@ def validate(root: Path) -> list[str]:
                 errors.append(f".github/dependabot.yml: expected exactly one {ecosystem} update")
                 continue
             limit = re.search(r"(?m)^    open-pull-requests-limit:\s*(\d+)\s*$", blocks[0])
-            if not limit or int(limit.group(1)) < 1:
-                errors.append(f".github/dependabot.yml: {ecosystem} PR limit must be greater than zero")
+            if not limit or int(limit.group(1)) != 0:
+                errors.append(f".github/dependabot.yml: {ecosystem} version-update PR limit must be zero")
 
     return errors
 

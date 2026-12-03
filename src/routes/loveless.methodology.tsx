@@ -18,13 +18,12 @@ function Methodology() {
       <h2>Current availability</h2>
       {dataset.status === 'published' ? (
         <p>
-          An authorized release is available for{' '}
-          {dataset.yearRange.join('–') || 'an unspecified year range'}. Its chart source is{' '}
-          {dataset.source}. The release limitations are listed below.
+          A release is available for {dataset.yearRange.join('–') || 'an unspecified year range'}.
+          Its chart source is {dataset.source}. The release limitations are listed below.
         </p>
       ) : (
         <p>
-          No authorized dataset is currently published. Charts and song details are unavailable.
+          No analytical dataset is currently published. Charts and song details are unavailable.
           This does not establish whether lyrics exist for any chart record.
         </p>
       )}
@@ -39,11 +38,11 @@ function Methodology() {
 
       <h2>Theme evidence</h2>
       <p>
-        If a future authorized release contains analysis, the current baseline looks for selected
-        word patterns and produces theme scores. Those scores are exploratory signals, not
-        human-validated meanings or calibrated probabilities. Records without enough usable evidence
-        are marked as abstained. An unclassified record does not tell us whether lyrics exist; it
-        tells us only that the release did not classify that record.
+        If a future release contains analysis, the current baseline looks for selected word patterns
+        and produces theme scores. Those scores are exploratory signals, not human-validated
+        meanings or calibrated probabilities. Records without enough usable evidence are marked as
+        abstained. An unclassified record does not tell us whether lyrics exist; it tells us only
+        that the release did not classify that record.
       </p>
 
       <h2>Coverage and uncertainty</h2>
@@ -66,11 +65,10 @@ function Methodology() {
         </>
       ) : (
         <>
-          <h2>Rights and release status</h2>
+          <h2>Release status</h2>
           <p>
-            Chart data and any lyric-based analysis remain withheld until the source and intended
-            public use have been reviewed. The software license does not grant those data rights.
-            Full lyrics are not published.
+            The current chart ingestion path has no song-text lookup, so it cannot produce
+            relationship-theme results. Full lyrics are not published.
           </p>
         </>
       )}
