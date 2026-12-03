@@ -173,12 +173,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
 """,
             encoding="utf-8",
         )
@@ -416,17 +416,17 @@ jobs:
                 package_path.write_text(json.dumps(package), encoding="utf-8")
                 self.assertTrue(any("exact semantic version" in issue for issue in validate(self.root)))
 
-    def test_rejects_zero_dependabot_pr_limit_and_ranged_dependency(self) -> None:
+    def test_rejects_version_updates_and_ranged_dependency(self) -> None:
         dependabot = self.root / ".github" / "dependabot.yml"
         dependabot.write_text(
-            dependabot.read_text(encoding="utf-8").replace("open-pull-requests-limit: 5", "open-pull-requests-limit: 0", 1),
+            dependabot.read_text(encoding="utf-8").replace("open-pull-requests-limit: 0", "open-pull-requests-limit: 5", 1),
             encoding="utf-8",
         )
         package = json.loads((self.root / "package.json").read_text(encoding="utf-8"))
         package["devDependencies"]["tool"] = "^4.5.6"
         (self.root / "package.json").write_text(json.dumps(package), encoding="utf-8")
         issues = validate(self.root)
-        self.assertTrue(any("npm PR limit" in issue for issue in issues))
+        self.assertTrue(any("npm version-update PR limit" in issue for issue in issues))
         self.assertTrue(any("exact semantic version" in issue for issue in issues))
 
 
