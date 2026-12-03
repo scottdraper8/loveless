@@ -39,7 +39,7 @@ async function ingestCommunity(): Promise<void> {
       `Community chart history through ${throughDate}; ${snapshot.excludedFutureDateCount} future-dated source charts excluded.`,
       `${snapshot.incompleteChartDates.length} historical charts contain 99 records and are published without synthetic padding: ${snapshot.incompleteChartDates.join(', ')}.`,
       'Genre metadata is currently unavailable from the chart source and is recorded as unknown.',
-      'No authorized song-analysis evidence is connected; chart appearances are explicit abstentions and excluded from theme prevalence denominators.',
+      'No song-text lookup is connected; chart appearances are explicit abstentions and excluded from theme prevalence denominators.',
     ],
   })
   console.log(
@@ -60,10 +60,10 @@ async function ensureLocal(): Promise<void> {
         'public-distribution',
       ]),
     ])
-    console.log(`Using authorized local dataset at ${parquet}`)
+    console.log(`Using local dataset at ${parquet}`)
   } catch {
     console.log(
-      'No authorized analytical dataset is available; the application will show the rights-closed state.',
+      'No analytical dataset is available; the application will show the unpublished state.',
     )
   }
 }
@@ -78,7 +78,7 @@ async function validate(): Promise<void> {
     }
     await assertNoReleaseArtifactsWithoutManifest()
     console.log(
-      'No authorized release is available; no local release artifacts exist. Rights-closed validation passed without building a dataset.',
+      'No analytical release is available; no local release artifacts exist. Validation passed without building a dataset.',
     )
     return
   }
@@ -138,8 +138,7 @@ async function inspect(): Promise<void> {
     JSON.stringify(
       {
         themes: ['attraction', 'dysfunction', 'commitment', 'lust', 'other'],
-        output:
-          'No default synthetic dataset is emitted; public releases require documented rights.',
+        output: 'No default synthetic dataset is emitted; a release requires song-level analysis.',
       },
       null,
       2,

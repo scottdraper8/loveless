@@ -239,8 +239,18 @@ async function assertParquetArtifact(path: string, expectedRows: number): Promis
     if (rowCount !== expectedRows) {
       throw new Error(`Parquet row count mismatch: ${rowCount} != ${expectedRows}`)
     }
+    const classified = await connection.runAndReadAll(
+      `SELECT COUNT(*) AS classified_count FROM read_parquet('${escapedPath}') WHERE classificationStatus <> 'abstained'`,
+    )
+    await classified.readAll()
+    if (Number(classified.getRowObjectsJS()[0]?.classified_count) === 0) {
+      throw new Error('Candidate has no classified songs')
+    }
   } catch (error) {
-    if (error instanceof Error && /Missing Parquet column|row count mismatch/.test(error.message))
+    if (
+      error instanceof Error &&
+      /Missing Parquet column|row count mismatch|no classified songs/.test(error.message)
+    )
       throw error
     throw new Error('Candidate song_analysis.parquet is not a valid Parquet artifact', {
       cause: error,

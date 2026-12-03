@@ -72,7 +72,7 @@ class MemoryAdapter implements R2PublishAdapter {
 
 async function candidate(
   version: string,
-  options: { denied?: boolean; invalidParquet?: boolean } = {},
+  options: { denied?: boolean; invalidParquet?: boolean; allAbstained?: boolean } = {},
 ) {
   const directory = await mkdtemp(join(tmpdir(), 'loveless-r2-test-'))
   temporaryDirectories.push(directory)
@@ -101,7 +101,7 @@ async function candidate(
       confidence: 0.5,
       featureMethod: 'fixture',
       classificationVersion: 'fixture-v1',
-      classificationStatus: 'baseline',
+      classificationStatus: options.allAbstained ? 'abstained' : 'baseline',
       provenance: 'fixture',
     }
     const jsonPath = join(releaseDirectory, 'rows.json')
@@ -132,9 +132,9 @@ async function candidate(
             rowCount: 1,
             yearCount: 1,
             averageConfidence: 0.5,
-            baselineCount: 1,
+            baselineCount: options.allAbstained ? 0 : 1,
             semanticReviewCount: 0,
-            abstainedCount: 0,
+            abstainedCount: options.allAbstained ? 1 : 0,
           },
         },
         'year-end-top-100': {
@@ -194,6 +194,15 @@ async function candidate(
 }
 
 describe('trusted R2 publisher', () => {
+  it('rejects a chart-only Parquet candidate before any R2 call', async () => {
+    const local = await candidate('abstained-1', { allAbstained: true })
+    const adapter = new MemoryAdapter()
+    await expect(publishLocalCandidate({ adapter, ...local })).rejects.toThrow(
+      'no classified songs',
+    )
+    expect(adapter.calls).toEqual([])
+  })
+
   it('checks local rights, schema, and checksums before any adapter call', async () => {
     const deniedCandidate = await candidate('denied-1', { denied: true })
     const deniedAdapter = new MemoryAdapter()

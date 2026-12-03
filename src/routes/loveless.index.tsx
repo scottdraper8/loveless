@@ -108,11 +108,11 @@ function Dashboard() {
         <h1>Loveless</h1>
         <p>Relationship themes in Billboard Hot 100 history.</p>
         <section aria-labelledby="release-status">
-          <h2 id="release-status">No authorized dataset is available</h2>
+          <h2 id="release-status">No analytical dataset is available</h2>
           <p>{dataset.message}</p>
           <p>
-            Charts and song details are withheld until publication rights and a validated release
-            are available.
+            The chart pipeline does not yet connect song text to theme judgments. Charts and song
+            details will appear after the data pipeline produces a validated release.
           </p>
         </section>
         <p>

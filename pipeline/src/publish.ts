@@ -32,6 +32,12 @@ export async function publishDataset(
 ): Promise<DatasetManifest> {
   const quality = assertQuality(rows)
   if (rows.length === 0) throw new Error('Cannot publish an empty dataset')
+  if (
+    quality.classificationCounts.baseline + quality.classificationCounts['semantic-review'] ===
+    0
+  ) {
+    throw new Error('Cannot publish a dataset with no classified songs')
+  }
   const outputDirectory = resolve(options.outputDirectory ?? releaseRoot)
   await assertPublicationRights(Object.keys(quality.sourceCounts), options.rightsRecordPath)
 
@@ -79,7 +85,7 @@ export async function publishDataset(
         },
       ],
       limitations: options.limitations ?? [
-        'Chart records are source observations; songs without authorized analysis evidence are explicit abstentions.',
+        'Chart records are source observations; songs without usable analysis evidence are explicit abstentions.',
         'Lexical baseline scores are not human-validated semantic labels or calibrated probabilities.',
       ],
     })
