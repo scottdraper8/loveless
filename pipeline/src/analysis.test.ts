@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest'
 import { analyzeAppearances } from './analysis'
 import type { ChartAppearance } from './domain'
-import { judgment, syntheticAppearances } from './fixtures'
 import { unavailableJudgment } from './domain'
+import { judgment, syntheticAppearances } from './fixtures'
 
 const appearance = (songId: string): ChartAppearance => ({
   ...syntheticAppearances[0]!,
@@ -16,10 +16,12 @@ const appearance = (songId: string): ChartAppearance => ({
 
 describe('analysis evidence join', () => {
   it('preserves missing evidence as an explicit status without dropping chart records', async () => {
-    const rows = await analyzeAppearances([appearance('known'), appearance('missing')], async (row) =>
-      row.songId === 'known'
-        ? judgment({ commitment: 0.9 })
-        : unavailableJudgment('no-source', `missing-evidence:${row.source}`),
+    const rows = await analyzeAppearances(
+      [appearance('known'), appearance('missing')],
+      async (row) =>
+        row.songId === 'known'
+          ? judgment({ commitment: 0.9 })
+          : unavailableJudgment('no-source', `missing-evidence:${row.source}`),
     )
 
     expect(rows).toHaveLength(2)

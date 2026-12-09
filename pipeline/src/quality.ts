@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { type SongAnalysis, THEMES } from './domain'
-import { type JudgmentStatus, type MatchQuality, songAnalysisSchema, type ThemeName } from './schema'
+import {
+  type JudgmentStatus,
+  type MatchQuality,
+  songAnalysisSchema,
+  type ThemeName,
+} from './schema'
 
 export type DataQualityReport = {
   rowCount: number

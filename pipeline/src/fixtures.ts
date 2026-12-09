@@ -1,12 +1,7 @@
 // Copyright (C) 2026 Scott Draper
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import {
-  type ChartAppearance,
-  emptyLabels,
-  emptyProbabilities,
-  type SongJudgment,
-} from './domain'
+import { type ChartAppearance, emptyLabels, emptyProbabilities, type SongJudgment } from './domain'
 import type { ThemeName } from './schema'
 
 /** Fictional chart-shaped inputs used by tests only; never emitted as analytical data. */

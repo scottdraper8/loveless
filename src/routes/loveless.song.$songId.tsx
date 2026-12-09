@@ -3,12 +3,7 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import {
-  activeThemes,
-  type SongRow,
-  themeLabels,
-  probabilityFor,
-} from '~/lib/data'
+import { activeThemes, probabilityFor, type SongRow, themeLabels } from '~/lib/data'
 import { getSongDataset } from '~/lib/duckdb'
 import { Route as LovelessRoute } from './loveless'
 

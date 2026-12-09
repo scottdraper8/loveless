@@ -6,7 +6,7 @@ import { z } from 'zod'
 /**
  * Chart bases:
  * - `weekly-hot-100`: one row per song per weekly chart.
- * - `annual-snapshot`: one row per song on each year's final weekly chart.
+ * - `annual-snapshot`: one row per song per year at the song's best rank that year.
  *   This is not Billboard's official year-end chart, which the source does not
  *   publish, and must never be described as one.
  */
@@ -47,7 +47,7 @@ export const judgmentStatusSchema = z.enum([
 
 export const matchQualitySchema = z.enum(['exact', 'verified-search', 'ambiguous', 'none'])
 
-export const evidenceSourceSchema = z.enum(['lrclib', 'genius', 'none'])
+export const evidenceSourceSchema = z.enum(['lrclib', 'genius', 'lyrics-ovh', 'none'])
 
 export const rawChartRecordSchema = z.object({
   source: z.string().min(1),

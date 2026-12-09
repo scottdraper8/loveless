@@ -14,10 +14,7 @@ const row = (overrides: Record<string, unknown> = {}) =>
 
 describe('dataset quality checks', () => {
   it('reports sources, judgment status and label prevalence', () => {
-    const report = assertQuality([
-      row(),
-      row({ songId: 'song-2', rank: 2, labelConflict: true }),
-    ])
+    const report = assertQuality([row(), row({ songId: 'song-2', rank: 2, labelConflict: true })])
     expect(report.rowCount).toBe(2)
     expect(report.sourceCounts).toEqual({ 'billboard-fixture': 2 })
     expect(report.statusCounts.classified).toBe(2)

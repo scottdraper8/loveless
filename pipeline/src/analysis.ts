@@ -1,7 +1,12 @@
 // Copyright (C) 2026 Scott Draper
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type ChartAppearance, flattenAnalysis, type SongAnalysis, type SongJudgment } from './domain'
+import {
+  type ChartAppearance,
+  flattenAnalysis,
+  type SongAnalysis,
+  type SongJudgment,
+} from './domain'
 
 /**
  * A judgment resolves one song. Classification is per song, not per chart

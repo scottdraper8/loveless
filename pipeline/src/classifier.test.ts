@@ -29,8 +29,18 @@ function answers(probabilities: Record<string, number>, overrides: Record<string
     model: 'subq-snap-1.2',
     answers: {
       ...base,
-      scope: { type: 'choice', choice: 'romantic', probabilities: { romantic: 0.9 }, confidence: 0.9 },
-      tone: { type: 'choice', choice: 'positive', probabilities: { positive: 0.8 }, confidence: 0.8 },
+      scope: {
+        type: 'choice',
+        choice: 'romantic',
+        probabilities: { romantic: 0.9 },
+        confidence: 0.9,
+      },
+      tone: {
+        type: 'choice',
+        choice: 'positive',
+        probabilities: { positive: 0.8 },
+        confidence: 0.8,
+      },
       ...overrides,
     },
     usage: { input_tokens: 100, output_tokens: 0 },
@@ -41,7 +51,8 @@ describe('rubric classifier', () => {
   it('assembles independent labels from separate question answers', async () => {
     const judgment = await classifyEvidence(evidence(), {
       apiKey: 'test',
-      decideFn: async () => answers({ attraction: 0.92, affection: 0.71, commitment: 0.35 }) as never,
+      decideFn: async () =>
+        answers({ attraction: 0.92, affection: 0.71, commitment: 0.35 }) as never,
     })
 
     expect(judgment.status).toBe('classified')

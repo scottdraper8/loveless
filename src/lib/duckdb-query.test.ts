@@ -67,9 +67,9 @@ const rows: SongAnalysis[] = [
 
 describe('DuckDB dashboard queries', () => {
   it('escapes URL-backed genre filters before they enter SQL', () => {
-    expect(
-      buildSummaryQuery({ chartType: 'annual-snapshot', genre: "rock' OR 1=1 --" }),
-    ).toContain("genre = 'rock'' OR 1=1 --'")
+    expect(buildSummaryQuery({ chartType: 'annual-snapshot', genre: "rock' OR 1=1 --" })).toContain(
+      "genre = 'rock'' OR 1=1 --'",
+    )
   })
 
   it('rejects an unknown theme filter instead of reaching SQL', () => {
@@ -118,9 +118,7 @@ describe('DuckDB dashboard queries', () => {
         buildCoverageQuery({ chartType: 'annual-snapshot', genre: 'all' }, parquetPath),
       )
       await coverage.readAll()
-      expect(coverage.getRowObjectsJS()).toEqual([
-        { year: 2020n, total: 3n, classified: 2n },
-      ])
+      expect(coverage.getRowObjectsJS()).toEqual([{ year: 2020n, total: 3n, classified: 2n }])
 
       const genres = await connection.runAndReadAll(
         buildGenreQuery({ chartType: 'annual-snapshot', genre: 'all' }, parquetPath),
@@ -129,7 +127,10 @@ describe('DuckDB dashboard queries', () => {
       expect(genres.getRowObjectsJS()).toEqual([{ genre: 'pop' }])
 
       const filteredRows = await connection.runAndReadAll(
-        buildRowsQuery({ chartType: 'annual-snapshot', genre: 'all', theme: 'conflict' }, parquetPath),
+        buildRowsQuery(
+          { chartType: 'annual-snapshot', genre: 'all', theme: 'conflict' },
+          parquetPath,
+        ),
       )
       await filteredRows.readAll()
       expect(filteredRows.getRowObjectsJS().map((row) => row.songId)).toEqual(['conflict'])

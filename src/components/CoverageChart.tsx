@@ -14,8 +14,7 @@ interface CoverageChartProps {
 export function CoverageChart({ aggregates, totalByYear }: Readonly<CoverageChartProps>) {
   const years = [...totalByYear.keys()].sort((left, right) => left - right)
   const classifiedByYear = new Map(aggregates.map((row) => [row.year, row.classified]))
-  const totalFor = (year: number) =>
-    totalByYear.get(year)?.total ?? classifiedByYear.get(year) ?? 0
+  const totalFor = (year: number) => totalByYear.get(year)?.total ?? classifiedByYear.get(year) ?? 0
 
   const option: EChartsOption = useMemo(
     () => ({
@@ -51,9 +50,7 @@ export function CoverageChart({ aggregates, totalByYear }: Readonly<CoverageChar
           name: 'Not judged (no source, ambiguous, instrumental, error)',
           type: 'bar',
           stack: 'coverage',
-          data: years.map(
-            (year) => totalFor(year) - (classifiedByYear.get(year) ?? 0),
-          ),
+          data: years.map((year) => totalFor(year) - (classifiedByYear.get(year) ?? 0)),
           itemStyle: { opacity: 0.3 },
         },
       ],

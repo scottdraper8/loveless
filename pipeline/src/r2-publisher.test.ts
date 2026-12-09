@@ -9,8 +9,8 @@ import { DuckDBInstance } from '@duckdb/node-api'
 import { afterEach, describe, expect, it } from 'vitest'
 import { flattenAnalysis, type SongAnalysis, unavailableJudgment } from './domain'
 import { syntheticAppearances, syntheticJudgments } from './fixtures'
-import { assertQuality } from './quality'
 import { buildSummaryAsset } from './publish'
+import { assertQuality } from './quality'
 import {
   type PublishObjectOptions,
   publishLocalCandidate,
@@ -67,8 +67,9 @@ async function candidate(
 ) {
   const rows =
     options.rows ??
-    ([flattenAnalysis(syntheticAppearances[0]!, syntheticJudgments['fixture-first-light']!)] as
-      SongAnalysis[])
+    ([
+      flattenAnalysis(syntheticAppearances[0]!, syntheticJudgments['fixture-first-light']!),
+    ] as SongAnalysis[])
   const directory = await mkdtemp(join(tmpdir(), 'loveless-r2-test-'))
   temporaryDirectories.push(directory)
   const releaseDirectory = join(directory, 'releases', version)

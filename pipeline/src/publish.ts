@@ -254,10 +254,7 @@ function annualObservations(rows: SongAnalysis[]): SongAnalysis[] {
   return [...unique.values()]
 }
 
-function buildSliceSummary(
-  rows: SongAnalysis[],
-  aggregates: ReturnType<typeof exposureWeighted>,
-) {
+function buildSliceSummary(rows: SongAnalysis[], aggregates: ReturnType<typeof exposureWeighted>) {
   const statusCounts: Record<string, number> = {
     classified: 0,
     instrumental: 0,

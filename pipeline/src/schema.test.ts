@@ -52,9 +52,9 @@ describe('dataset schemas', () => {
   })
 
   it('rejects theme labels on an unclassified row', () => {
-    expect(() =>
-      songAnalysisSchema.parse({ ...validRow, judgmentStatus: 'no-source' }),
-    ).toThrow('must not carry theme labels')
+    expect(() => songAnalysisSchema.parse({ ...validRow, judgmentStatus: 'no-source' })).toThrow(
+      'must not carry theme labels',
+    )
   })
 
   it('rejects invalid chart dates, ranks and probabilities', () => {

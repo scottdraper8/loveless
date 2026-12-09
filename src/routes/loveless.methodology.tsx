@@ -19,9 +19,9 @@ function Methodology() {
       <h2>Current availability</h2>
       {dataset.status === 'published' ? (
         <p>
-          A release is available for {dataset.yearRange.join('–') || 'an unspecified year range'}. Its
-          chart source is {dataset.source}; judgments use rubric {dataset.rubricVersion} and model{' '}
-          {dataset.judgmentModel}. Release limitations are listed at the end of this page.
+          A release is available for {dataset.yearRange.join('–') || 'an unspecified year range'}.
+          Its chart source is {dataset.source}; judgments use rubric {dataset.rubricVersion} and
+          model {dataset.judgmentModel}. Release limitations are listed at the end of this page.
         </p>
       ) : (
         <p>
@@ -30,33 +30,52 @@ function Methodology() {
         </p>
       )}
 
+      <h2>What a release contains</h2>
+      <p>
+        A release is a sample, not the full Hot 100 archive. Songs are drawn by taking the same
+        number of evenly spaced ranks from the best rank each song reached in each year, so every
+        year and every part of the chart is represented without favouring hits. The sample size and
+        its limitations are listed with each release, and chart records for songs outside the sample
+        are not included at all. A yearly percentage therefore rests on the sampled songs judged for
+        that year, not on every song that charted.
+      </p>
+
       <h2>Chart bases and denominators</h2>
       <p>
         The weekly basis counts every chart appearance, so a longer chart run contributes more
-        observations. The annual basis counts a song once per year, using each year's final weekly
-        chart. The chart source does not publish Billboard's official year-end ranking, so the annual
-        basis is a snapshot of the year's last chart and is never described as an official year-end
-        chart. The two bases answer different questions and should not be compared as if they counted
-        the same thing.
+        observations. The annual basis counts a song once per year, at its best rank that year. The
+        chart source does not publish Billboard's official year-end ranking, so the annual basis is
+        never described as an official year-end chart. The two bases answer different questions and
+        should not be compared as if they counted the same thing.
       </p>
 
       <h2>How a song is judged</h2>
       <p>
-        Each distinct song is matched to lyric text from a public lyric source. The matcher accepts a
-        result only when the normalised title and artist agree; anything else is recorded as an
+        Each distinct song is matched to lyric text from a public lyric source. The matcher accepts
+        a result only when the normalised title and artist agree; anything else is recorded as an
         ambiguous match and left unjudged. Instrumental tracks, missing text and provider errors are
         recorded separately so coverage stays visible.
       </p>
       <p>
         A fixed rubric of short, closed questions is then applied to the text by a decision model.
-        The model answers each question independently, and the labels are assembled in code, so a song
-        can carry several themes at once. The themes are: {THEMES.map((t) => themeLabels[t]).join(', ')}.
+        The model answers each question independently, and the labels are assembled in code, so a
+        song can carry several themes at once. The themes are:{' '}
+        {THEMES.map((t) => themeLabels[t]).join(', ')}.
       </p>
       <p>
-        Only matched, non-instrumental songs with a usable answer are labelled <em>judged</em>. Every
-        judged song is stored with the rubric version, the model name, its evidence source, its match
-        quality and the weakest probability among its positive answers. Model answers are
+        Only matched, non-instrumental songs with a usable answer are labelled <em>judged</em>.
+        Every judged song is stored with the rubric version, the model name, its evidence source,
+        its match quality and the weakest probability among its positive answers. Model answers are
         per-question estimates and are not calibrated probabilities of the song carrying a theme.
+      </p>
+
+      <h2>Validation status</h2>
+      <p>
+        There is no human-annotated set of judged songs for this release, so the labels' accuracy is
+        not measured. What has been checked is that judgments are repeatable, that every unjudged
+        song is accounted for by an explicit status, and that no song is assigned a theme without
+        matched lyric evidence. Treat the labels as structured readings of song text, not as ground
+        truth about what a song means.
       </p>
 
       <h2>Coverage and uncertainty</h2>

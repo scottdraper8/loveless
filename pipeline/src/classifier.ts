@@ -8,10 +8,10 @@ import {
   type ThemeLabels,
   type ThemeProbabilities,
 } from './domain'
-import { type LyricRecord, evidenceFingerprint } from './lyrics'
+import { evidenceFingerprint, type LyricRecord } from './lyrics'
 import { labelThreshold, rubricQuestions, rubricVersion, themeQuestions } from './rubric'
-import { defaultDecisionModel, decide } from './subq'
 import type { EvidenceSource, MatchQuality, SongScope, Tone } from './schema'
+import { decide, defaultDecisionModel } from './subq'
 
 export type ClassifyOptions = {
   apiKey: string
@@ -92,8 +92,16 @@ export async function classifyEvidence(
   return {
     labels: labels as ThemeLabels,
     probabilities: probabilities as ThemeProbabilities,
-    scope: choiceValue(response.answers.scope, ['romantic', 'sexual', 'family', 'friendship', 'other', 'uncertain'], 'uncertain') as SongScope,
-    tone: choiceValue(response.answers.tone, ['positive', 'negative', 'mixed', 'neutral', 'unknown'], 'unknown') as Tone,
+    scope: choiceValue(
+      response.answers.scope,
+      ['romantic', 'sexual', 'family', 'friendship', 'other', 'uncertain'],
+      'uncertain',
+    ) as SongScope,
+    tone: choiceValue(
+      response.answers.tone,
+      ['positive', 'negative', 'mixed', 'neutral', 'unknown'],
+      'unknown',
+    ) as Tone,
     status: 'classified',
     matchQuality: evidence.matchQuality,
     evidenceSource: evidence.source,

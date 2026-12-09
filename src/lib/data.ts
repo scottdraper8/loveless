@@ -41,7 +41,7 @@ export type ChartType = 'weekly-hot-100' | 'annual-snapshot'
 
 export const chartTypeLabels: Record<ChartType, string> = {
   'weekly-hot-100': 'Weekly chart appearances',
-  'annual-snapshot': "Each year's final weekly chart",
+  'annual-snapshot': "Each year's best rank",
 }
 
 export type JudgmentStatus =

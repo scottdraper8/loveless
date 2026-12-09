@@ -51,7 +51,10 @@ function parseJudgment(raw: unknown): SongJudgment {
   if (!raw || typeof raw !== 'object') throw new Error('Invalid stored judgment')
   const value = raw as SongJudgment
   for (const theme of THEMES) {
-    if (typeof value.labels?.[theme] !== 'boolean' || typeof value.probabilities?.[theme] !== 'number') {
+    if (
+      typeof value.labels?.[theme] !== 'boolean' ||
+      typeof value.probabilities?.[theme] !== 'number'
+    ) {
       throw new Error(`Stored judgment is missing theme ${theme}`)
     }
   }

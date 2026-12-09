@@ -96,10 +96,7 @@ function zeroRecord(): Record<ThemeName, number> {
   return Object.fromEntries(THEMES.map((theme) => [theme, 0])) as Record<ThemeName, number>
 }
 
-function divide(
-  values: Record<ThemeName, number>,
-  denominator: number,
-): Record<ThemeName, number> {
+function divide(values: Record<ThemeName, number>, denominator: number): Record<ThemeName, number> {
   return Object.fromEntries(
     THEMES.map((theme) => [theme, denominator === 0 ? 0 : values[theme] / denominator]),
   ) as Record<ThemeName, number>

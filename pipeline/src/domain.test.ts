@@ -3,8 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { flattenAnalysis, THEMES, unavailableJudgment } from './domain'
-import { syntheticAppearances } from './fixtures'
-import { judgment } from './fixtures'
+import { judgment, syntheticAppearances } from './fixtures'
 
 describe('song judgments', () => {
   it('keeps independent labels without normalising them to one', () => {
@@ -22,7 +21,10 @@ describe('song judgments', () => {
     // Independent probabilities need not sum to one; nothing is renormalised.
     const total = THEMES.reduce(
       (sum, theme) =>
-        sum + (row[`prob${theme.replace(/(^|-)([a-z])/g, (_, __, letter) => letter.toUpperCase())}` as never] as unknown as number),
+        sum +
+        (row[
+          `prob${theme.replace(/(^|-)([a-z])/g, (_, __, letter) => letter.toUpperCase())}` as never
+        ] as unknown as number),
       0,
     )
     expect(total).toBeCloseTo(2.1)

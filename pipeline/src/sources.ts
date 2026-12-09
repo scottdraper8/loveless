@@ -513,20 +513,24 @@ function communityChartRecords(
 }
 
 /**
- * Copies each year's final weekly chart into the `annual-snapshot` basis. The
- * source publishes no official Billboard year-end chart, so this snapshot must
+ * Derives the `annual-snapshot` basis: one row per song per year, carrying the
+ * song's best rank that year. A year's final weekly chart would drop songs that
+ * peaked earlier and left the chart, so it is not used as the annual basis. The
+ * source publishes no official Billboard year-end chart, and this basis must
  * never be labelled or described as one.
  */
 export function buildAnnualSnapshots(weekly: readonly ChartAppearance[]): ChartAppearance[] {
-  const lastChartByYear = new Map<number, string>()
+  const bestBySongYear = new Map<string, ChartAppearance>()
   for (const row of weekly) {
-    const existing = lastChartByYear.get(row.year)
-    if (!existing || row.chartDate > existing) lastChartByYear.set(row.year, row.chartDate)
+    const key = `${row.year}:${row.songId}`
+    const existing = bestBySongYear.get(key)
+    if (!existing || row.rank < existing.rank) bestBySongYear.set(key, row)
   }
 
-  return weekly
-    .filter((row) => lastChartByYear.get(row.year) === row.chartDate)
-    .map((row) => ({ ...row, chartType: 'annual-snapshot' as const }))
+  return [...bestBySongYear.values()].map((row) => ({
+    ...row,
+    chartType: 'annual-snapshot' as const,
+  }))
 }
 
 function sourceAgeDays(chartDate: string, now: Date): number {

@@ -36,9 +36,7 @@ export function SongRows({ rows }: Readonly<{ rows: SongRow[] }>) {
               </th>
               <td>{row.artist}</td>
               <td>
-                {themes.length === 0
-                  ? '—'
-                  : themes.map((theme) => themeLabels[theme]).join(', ')}
+                {themes.length === 0 ? '—' : themes.map((theme) => themeLabels[theme]).join(', ')}
               </td>
               <td>
                 {statusLabels[row.judgmentStatus]}

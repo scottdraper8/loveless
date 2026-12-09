@@ -20,8 +20,8 @@ import {
   verifyManifestFiles,
 } from './publish'
 import { assertQuality } from './quality'
-import { labelThreshold, rubricVersion } from './rubric'
 import { readRepoReleaseInputs, writeRepoReleaseInputs } from './release-inputs'
+import { labelThreshold, rubricVersion } from './rubric'
 import { type SongSample, stratifiedSample } from './sample'
 import { CommunityJsonSource } from './sources'
 import { decide } from './subq'
@@ -111,7 +111,8 @@ async function acquireLyrics(): Promise<void> {
   })
   const summary = await library.acquire(selected)
   console.log(JSON.stringify(summary, null, 2))
-  if (summary.requested !== selected.length) throw new Error('Acquisition did not process the sample')
+  if (summary.requested !== selected.length)
+    throw new Error('Acquisition did not process the sample')
   console.log(
     `Lyric cache now holds ${summary.counts.found} found of ${summary.requested} requested songs.`,
   )
@@ -122,17 +123,29 @@ async function classifySongs(): Promise<void> {
   if (!apiKey) throw new Error('SUBQ_API_KEY is not set in the environment or .env')
   const document = await loadSample()
   const max = numberFlag('--max', document.songs.length)
+  const concurrency = Math.max(1, numberFlag('--concurrency', 4))
   const library = await LyricLibrary.open({ geniusToken: process.env.GENIUS_ACCESS_TOKEN })
   const judged = await listJudgedSongs()
 
   const counts: Record<string, number> = {}
   let done = 0
   let skipped = 0
-  for (const song of document.songs.slice(0, max)) {
+  let next = 0
+  const pending = document.songs.slice(0, max)
+
+  const worker = async () => {
+    while (next < pending.length) {
+      const song = pending[next]!
+      next += 1
+      await judgeOne(song)
+    }
+  }
+
+  const judgeOne = async (song: SongSample) => {
     const evidence = library.getEvidence(song.songId)
     if (judged.has(song.songId)) {
       skipped += 1
-      continue
+      return
     }
     const record = evidence
       ? { ...evidence, text: library.getText(song.songId) }
@@ -157,9 +170,16 @@ async function classifySongs(): Promise<void> {
       console.log(`Judged ${done} songs; ${JSON.stringify(counts)}`)
     }
   }
+
+  await Promise.all(Array.from({ length: concurrency }, worker))
   console.log(
     JSON.stringify(
-      { sampled: document.songs.slice(0, max).length, skippedFromCache: skipped, judged: done, counts },
+      {
+        sampled: pending.length,
+        skippedFromCache: skipped,
+        judged: done,
+        counts,
+      },
       null,
       2,
     ),
@@ -196,15 +216,21 @@ async function buildDataset(): Promise<void> {
     if (!cache.has(appearance.songId)) {
       cache.set(
         appearance.songId,
-        repoJudgments?.get(appearance.songId) ?? (repoJudgments ? null : await readJudgment(appearance.songId)),
+        repoJudgments?.get(appearance.songId) ??
+          (repoJudgments ? null : await readJudgment(appearance.songId)),
       )
     }
-    return cache.get(appearance.songId) ?? unavailableJudgment('no-source', `judgment:missing:${appearance.songId}`)
+    return (
+      cache.get(appearance.songId) ??
+      unavailableJudgment('no-source', `judgment:missing:${appearance.songId}`)
+    )
   }
   const rows = await analyzeAppearances(records, judge)
   assertQuality(rows)
 
-  const judged = [...cache.values()].filter((judgment): judgment is SongJudgment => Boolean(judgment))
+  const judged = [...cache.values()].filter((judgment): judgment is SongJudgment =>
+    Boolean(judgment),
+  )
   const models = [...new Set(judged.map((judgment) => judgment.model))]
   const years = [...new Set(songs.map((song) => song.year))].sort((left, right) => left - right)
   const first = years[0]
@@ -215,7 +241,8 @@ async function buildDataset(): Promise<void> {
     sourceMetadata: snapshot.responses,
     limitations: [
       `Sample of ${songs.length} distinct songs, evenly spread by best chart rank within each year, covering ${years.length} years (${first}–${last}). It is not the full Hot 100 catalog.`,
-      'The annual basis is each year\'s final weekly chart. The source publishes no official Billboard year-end chart, so this is not one.',
+      "The annual basis is each year's final weekly chart. The source publishes no official Billboard year-end chart, so this is not one.",
+      `${judged.filter((judgment) => judgment.status === 'classified').length} of ${songs.length} sampled songs were judged; every other sampled song carries an explicit unjudged status.`,
       `Labels come from rubric ${rubricVersion} applied by ${models.join(', ') || 'no model'}; themes are independent and do not sum to one.`,
       'Model probabilities are per-question estimates, not calibrated song-level probabilities.',
       'Lyric evidence is matched by normalised title and artist. Ambiguous or missing matches are recorded as unjudged rather than guessed.',
@@ -272,7 +299,10 @@ async function evaluate(): Promise<void> {
       const again = await classifyEvidence({ ...evidence, text }, { apiKey })
       total += labelAgreement(judgment, again)
     }
-    agreement = { compared: chosen.length, meanJaccard: chosen.length === 0 ? 0 : total / chosen.length }
+    agreement = {
+      compared: chosen.length,
+      meanJaccard: chosen.length === 0 ? 0 : total / chosen.length,
+    }
   }
 
   console.log(
@@ -311,7 +341,9 @@ async function subqProbe(): Promise<void> {
       },
     },
   })
-  console.log(JSON.stringify({ model: result.model, answers: result.answers, usage: result.usage }, null, 2))
+  console.log(
+    JSON.stringify({ model: result.model, answers: result.answers, usage: result.usage }, null, 2),
+  )
 }
 
 async function ensureLocal(): Promise<void> {

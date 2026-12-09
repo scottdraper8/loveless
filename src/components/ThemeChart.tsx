@@ -99,9 +99,7 @@ export function ThemeChart({ data, onYearRangeChange }: Readonly<ThemeChartProps
                 <td>{row.total}</td>
                 {THEMES.map((theme) => (
                   <td key={theme}>
-                    {row.classified === 0
-                      ? '—'
-                      : `${(row.prevalence[theme] * 100).toFixed(1)}%`}
+                    {row.classified === 0 ? '—' : `${(row.prevalence[theme] * 100).toFixed(1)}%`}
                   </td>
                 ))}
               </tr>

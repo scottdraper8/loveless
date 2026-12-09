@@ -8,7 +8,11 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { flattenAnalysis, type SongAnalysis, unavailableJudgment } from './domain'
 import { judgment, syntheticAppearances, syntheticJudgments } from './fixtures'
-import { assertNoReleaseArtifactsWithoutManifest, publishDataset, verifyManifestFiles } from './publish'
+import {
+  assertNoReleaseArtifactsWithoutManifest,
+  publishDataset,
+  verifyManifestFiles,
+} from './publish'
 
 const releaseOptions = {
   rubricVersion: 'rubric-test',
@@ -30,7 +34,10 @@ describe('multi-label summary asset', () => {
         datasetVersion: 'summary-test',
       })
       const summary = JSON.parse(
-        await readFile(join(outputDirectory, `releases/${manifest.datasetVersion}/summary.json`), 'utf8'),
+        await readFile(
+          join(outputDirectory, `releases/${manifest.datasetVersion}/summary.json`),
+          'utf8',
+        ),
       )
 
       expect(summary.schemaVersion).toBe(2)
@@ -69,9 +76,9 @@ describe('dataset publication', () => {
     const abstained = syntheticAppearances.map((appearance) =>
       flattenAnalysis(appearance, unavailableJudgment('no-source', 'test:no-source')),
     )
-    await expect(
-      publishDataset(abstained, { ...releaseOptions, outputDirectory }),
-    ).rejects.toThrow('no classified songs')
+    await expect(publishDataset(abstained, { ...releaseOptions, outputDirectory })).rejects.toThrow(
+      'no classified songs',
+    )
     await expect(access(outputDirectory)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
@@ -171,6 +178,10 @@ describe('dataset publication', () => {
       syntheticAppearances[0]!,
       judgment({ attraction: 0.9, affection: 0.8 }),
     )
-    expect([row.labelAttraction, row.labelAffection, row.labelConflict]).toEqual([true, true, false])
+    expect([row.labelAttraction, row.labelAffection, row.labelConflict]).toEqual([
+      true,
+      true,
+      false,
+    ])
   })
 })

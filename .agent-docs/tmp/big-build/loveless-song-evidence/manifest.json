@@ -190,7 +190,12 @@
         "Per-song provenance records rubric version, model and weakest decisive probability.",
         "The real adapter runs against a fake transport in tests."
       ],
-      "scope": ["pipeline/src/rubric.ts", "pipeline/src/classifier.ts", "tests", ".agent-docs/rubric.md"],
+      "scope": [
+        "pipeline/src/rubric.ts",
+        "pipeline/src/classifier.ts",
+        "tests",
+        ".agent-docs/rubric.md"
+      ],
       "non_scope": ["UI", "catalog-scale prompt tuning"],
       "dependencies": ["u02-multilabel-data-model", "u03-lyric-acquisition"],
       "verification_commands": ["pnpm test", "pnpm typecheck"],
@@ -209,7 +214,11 @@
       ],
       "scope": ["pipeline/src/cli.ts", "evaluation harness", "release candidate"],
       "non_scope": ["deployment", "publication"],
-      "dependencies": ["u02-multilabel-data-model", "u03-lyric-acquisition", "u04-rubric-classifier"],
+      "dependencies": [
+        "u02-multilabel-data-model",
+        "u03-lyric-acquisition",
+        "u04-rubric-classifier"
+      ],
       "verification_commands": ["pnpm pipeline:validate", "pnpm test"],
       "estimated_agent_turns": 10,
       "risk": "high",

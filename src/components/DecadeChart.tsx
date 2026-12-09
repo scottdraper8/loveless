@@ -3,7 +3,7 @@
 
 import type { EChartsOption } from 'echarts'
 import { useMemo } from 'react'
-import { THEMES, type ThemeAggregate, themeLabels, type ThemeShares } from '~/lib/data'
+import { THEMES, type ThemeAggregate, type ThemeShares, themeLabels } from '~/lib/data'
 import { EChart } from './EChart'
 
 /**

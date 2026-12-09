@@ -43,7 +43,12 @@ export type LyricLibraryOptions = {
   notFoundTtlDays?: number
   now?: () => Date
   sleep?: (milliseconds: number) => Promise<void>
-  onProgress?: (progress: { done: number; total: number; songId: string; status: EvidenceStatus }) => void
+  onProgress?: (progress: {
+    done: number
+    total: number
+    songId: string
+    status: EvidenceStatus
+  }) => void
 }
 
 const DEFAULT_CACHE_DIR = resolve('.cache/song-analysis')
@@ -133,7 +138,12 @@ export class LyricLibrary {
       ambiguous: 0,
       error: 0,
     }
-    const bySource: Record<EvidenceSource, number> = { lrclib: 0, genius: 0, none: 0 }
+    const bySource: Record<EvidenceSource, number> = {
+      lrclib: 0,
+      genius: 0,
+      'lyrics-ovh': 0,
+      none: 0,
+    }
     const errors: string[] = []
     let skippedFromCache = 0
     this.networkRequests = 0
@@ -192,7 +202,52 @@ export class LyricLibrary {
     const lrclib = await this.tryLrclib(song, fetchedAt)
     if (lrclib.status !== 'not-found') return lrclib
     if (!this.geniusToken) return lrclib
-    return this.tryGenius(song, fetchedAt)
+    const genius = await this.tryGenius(song, fetchedAt)
+    if (genius.status !== 'not-found' && genius.status !== 'error') return genius
+    // Genius search often succeeds while its lyric pages are blocked, so the
+    // remaining songs get one last pass through a provider keyed by artist and
+    // title. Ambiguous LRCLIB matches never reach this point: a second provider
+    // must not silently resolve a disagreement the first one reported.
+    const ovh = await this.tryLyricsOvh(song, fetchedAt)
+    if (ovh.status === 'found') return ovh
+    return genius.status === 'error' ? genius : ovh
+  }
+
+  private async tryLyricsOvh(song: SongIdentity, fetchedAt: string): Promise<LyricEvidence> {
+    const url = `https://api.lyrics.ovh/v1/${encodeURIComponent(song.artist)}/${encodeURIComponent(song.title)}`
+    let payload: unknown | null
+    try {
+      payload = await this.requestJson(url)
+    } catch (error) {
+      return this.evidence(song, {
+        status: 'error',
+        source: 'lyrics-ovh',
+        matchQuality: 'none',
+        providerId: null,
+        url,
+        fetchedAt,
+        error: `Lyrics.ovh request failed: ${errorMessage(error)}`,
+      })
+    }
+    const lyrics = (payload as { lyrics?: unknown } | null)?.lyrics
+    if (typeof lyrics !== 'string' || !lyrics.trim()) {
+      return this.evidence(song, {
+        status: 'not-found',
+        source: 'none',
+        matchQuality: 'none',
+        providerId: null,
+        url,
+        fetchedAt,
+      })
+    }
+    return this.storeFound(song, {
+      text: lyrics,
+      source: 'lyrics-ovh',
+      matchQuality: 'verified-search',
+      providerId: '',
+      url,
+      fetchedAt,
+    })
   }
 
   private async tryLrclib(song: SongIdentity, fetchedAt: string): Promise<LyricEvidence> {
@@ -274,7 +329,10 @@ export class LyricLibrary {
       })
     }
     const distinctRecordings = new Set(
-      withText.map((candidate) => `${normalizeKey(candidate.trackName)}::${normalizeKey(candidate.artistName)}`),
+      withText.map(
+        (candidate) =>
+          `${normalizeKey(candidate.trackName)}::${normalizeKey(candidate.artistName)}`,
+      ),
     )
     if (distinctRecordings.size > 1) {
       return this.evidence(song, {
@@ -454,21 +512,25 @@ export class LyricLibrary {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       this.networkRequests += 1
       await this.sleep(this.delayMs)
+      let response: Response
       try {
-        const response = await this.fetcher(url, {
+        response = await this.fetcher(url, {
           headers: { 'User-Agent': USER_AGENT, Accept: 'text/html' },
           signal: AbortSignal.timeout(this.requestTimeoutMs),
         })
-        if (RETRYABLE.has(response.status) && attempt < 2) {
-          await this.sleep(this.delayMs * 2 ** attempt)
-          continue
-        }
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        return await response.text()
       } catch (error) {
         if (attempt === 2) throw error
         await this.sleep(this.delayMs * 2 ** attempt)
+        continue
       }
+      if (RETRYABLE.has(response.status) && attempt < 2) {
+        await this.sleep(this.delayMs * 2 ** attempt)
+        continue
+      }
+      // A non-retryable status such as 403 will not change on a retry, so fail
+      // fast instead of spending the backoff budget on it.
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      return await response.text()
     }
     throw new Error('Genius page request exhausted retries')
   }
@@ -514,7 +576,8 @@ export function artistAgrees(candidate: string, requested: string): boolean {
   if (left === right) return true
   const leftTokens = new Set(left.split(' ').filter(Boolean))
   const rightTokens = new Set(right.split(' ').filter(Boolean))
-  const [small, large] = leftTokens.size <= rightTokens.size ? [leftTokens, rightTokens] : [rightTokens, leftTokens]
+  const [small, large] =
+    leftTokens.size <= rightTokens.size ? [leftTokens, rightTokens] : [rightTokens, leftTokens]
   let shared = 0
   for (const token of small) if (large.has(token)) shared += 1
   return small.size > 0 && shared / small.size >= 0.8

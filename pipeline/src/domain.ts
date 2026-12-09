@@ -112,10 +112,7 @@ export function parseChartAppearance(input: unknown): ChartAppearance {
  * independent: nothing is normalised, forced to sum to one, or reordered into a
  * single dominant theme.
  */
-export function flattenAnalysis(
-  appearance: ChartAppearance,
-  judgment: SongJudgment,
-): SongAnalysis {
+export function flattenAnalysis(appearance: ChartAppearance, judgment: SongJudgment): SongAnalysis {
   const columns: Record<string, boolean | number> = {}
   for (const theme of THEMES) {
     columns[labelKey(theme)] = judgment.labels[theme]
@@ -162,5 +159,5 @@ export function unavailableJudgment(
 
 export const chartTypeLabels: Record<ChartType, string> = {
   'weekly-hot-100': 'Weekly chart appearances',
-  'annual-snapshot': "Each year's final weekly chart",
+  'annual-snapshot': "Each year's best rank",
 }

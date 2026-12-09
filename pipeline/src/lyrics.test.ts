@@ -75,6 +75,31 @@ describe('lyric acquisition', () => {
     expect(library.getEvidence(song.songId)?.status).toBe('ambiguous')
   })
 
+  it('falls back to Lyrics.ovh when LRCLIB and Genius have no text', async () => {
+    const fetcher = (async (input: URL | RequestInfo) => {
+      const url = input instanceof Request ? input.url : input.toString()
+      if (url.startsWith('https://lrclib.net/')) return new Response(null, { status: 404 })
+      if (url.startsWith('https://api.genius.com/search'))
+        return Response.json({ response: { hits: [] } })
+      if (url.startsWith('https://api.lyrics.ovh/')) {
+        return Response.json({ lyrics: 'We met in June\nand stayed together' })
+      }
+      throw new Error(`Unexpected request: ${url}`)
+    }) as typeof fetch
+
+    const library = await LyricLibrary.open({
+      cacheDir: await cacheDir(),
+      fetcher,
+      delayMs: 0,
+      geniusToken: 'token',
+    })
+    const summary = await library.acquire([song])
+
+    expect(summary.counts.found).toBe(1)
+    expect(summary.bySource['lyrics-ovh']).toBe(1)
+    expect(library.getText(song.songId)).toContain('We met in June')
+  })
+
   it('records instrumentals without storing text', async () => {
     const fetcher = (async () =>
       Response.json({ ...getRecord, instrumental: true, plainLyrics: null })) as typeof fetch

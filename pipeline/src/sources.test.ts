@@ -169,7 +169,7 @@ describe('chart source contracts', () => {
     })
   })
 
-  it('ingests complete history and derives one annual snapshot per year', async () => {
+  it('ingests complete history and derives one annual row per song per year', async () => {
     const source = new CommunityJsonSource({
       baseUrl: 'https://fixture.test/community',
       fetcher: historyFixtureFetcher(),

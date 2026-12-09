@@ -106,8 +106,10 @@ function Dashboard() {
     }
   }, [chartType, genre, theme, search.year, loadDetail])
 
-  const aggregates = snapshot?.aggregates ?? (genre === 'all' && !theme ? (baseSummary?.aggregates ?? []) : [])
-  const summary = snapshot?.summary ?? (genre === 'all' && !theme ? baseSummary?.summary : undefined)
+  const aggregates =
+    snapshot?.aggregates ?? (genre === 'all' && !theme ? (baseSummary?.aggregates ?? []) : [])
+  const summary =
+    snapshot?.summary ?? (genre === 'all' && !theme ? baseSummary?.summary : undefined)
   const genres = baseSummary?.genres ?? []
   const yearRange = aggregates.length
     ? `${aggregates[0]!.year}–${aggregates.at(-1)?.year}`
@@ -140,9 +142,9 @@ function Dashboard() {
     <main>
       <h1>Relationship themes in Billboard Hot 100 history</h1>
       <p>
-        Release {dataset.datasetVersion}, covering {yearRange}. Rubric{' '}
-        {dataset.rubricVersion}, judged with {dataset.judgmentModel}. These are descriptive counts of
-        the released records, not a measure of culture or causation.
+        Release {dataset.datasetVersion}, covering {yearRange}. Rubric {dataset.rubricVersion},
+        judged with {dataset.judgmentModel}. These are descriptive counts of the released records,
+        not a measure of culture or causation.
       </p>
       <form aria-label="Chart filters">
         <label>
@@ -220,9 +222,9 @@ function Dashboard() {
           : "The annual basis counts each song once in each year from that year's final weekly chart. It is not Billboard's official year-end chart, which this source does not publish."}
       </p>
       <p>
-        Themes are independent labels: a song can carry several at once, so shares do not add to 100%.
-        Shares use only judged songs; unjudged records are counted separately. Model probabilities
-        are per-question estimates, not calibrated probabilities.
+        Themes are independent labels: a song can carry several at once, so shares do not add to
+        100%. Shares use only judged songs; unjudged records are counted separately. Model
+        probabilities are per-question estimates, not calibrated probabilities.
       </p>
 
       {summary && (
