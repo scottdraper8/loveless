@@ -19,11 +19,11 @@ TanStack Start's server functions use the application-wide `/_serverFn/<id>` RPC
 
 All application-owned analytical data URLs stay under `/loveless/` so they do not collide with the directory or future projects. The production data handler will read only allowlisted, immutable object keys through a private R2 binding. Its HTTP contract is: `206 Partial Content` with correct `Content-Range`, `Content-Length`, and `Accept-Ranges: bytes` for a satisfiable range; `416 Range Not Satisfiable` for an invalid or unsatisfiable range; a bodyless `HEAD` with the representation headers a `GET` would return; and `304 Not Modified` for a valid conditional request. An un-ranged `GET` may return `200`, but the browser must never silently fall back to downloading the entire file after range failure. The bucket is never exposed with public access or browser credentials. The DuckDB-WASM binary remains on its explicitly version-pinned CDN unless a future measured need justifies self-hosting it.
 
-## Rights-closed publishing
+## Publishing without a rights gate
 
-The rights state for each external data source defaults to **unreviewed**. A public release requires recorded evidence that the source and intended use permit acquisition, transformation, and public distribution. The gate is not a legal opinion: absent the evidence, publication, R2 upload, manifest promotion, and deployment of data are blocked.
+The repository owner asserts the rights needed for the data this project acquires, analyzes, and publishes. There is no machine-readable rights record, permission file, or authorization step, and none may be added back as a precondition for acquisition, analysis, publication, or deployment. Confidential agreements are neither needed nor recorded.
 
-A permitted local validation run can check freshness, schemas, counts, quality invariants, and checksums only when access itself is allowed by the source terms. A failed, missing, or denied rights record must leave the currently published manifest unchanged. Full lyrics and credentials are never pipeline outputs. If no approved analytical dataset exists, the dashboard must say that evidence is unavailable instead of presenting fabricated or fixture-derived findings.
+What still gates a release is whether the data is sound: the candidate must pass source contracts, freshness checks, quality invariants, schema and count checks, checksums, and the no-abstained-only rule before promotion. A failed validation leaves the currently published manifest unchanged. Full lyrics and credentials are never pipeline outputs. If no analytical dataset exists, the dashboard must say that evidence is unavailable instead of presenting fabricated or fixture-derived findings.
 
 ## Data release and rollback
 
@@ -46,7 +46,7 @@ A read-only comparison found that 77 accessible same-path files were identical b
 | `pipeline/fixtures/community/**` | Retain representative valid, stale, malformed, incomplete and duplicate-rank cases; remove fixtures that do not protect a real contract. |
 | `src/lib/duckdb-query.ts`, its tests, and DuckDB-WASM integration | Retain only behavior that remains useful for browser-side queries; change paths to the `/loveless` data endpoint and remove whole-file fallback. |
 
-The legacy tree's two unique files are an ignored build-run `.gitignore` and an aborted outdated UI-rebuild log; neither is product source to import. Old decorative UI plans are superseded. Keep deployment configuration production-only. Do not restore the removed Genius search/scrape/cache path without an approved rights decision. Reassess every kept test against the build brief instead of retaining it solely because it exists.
+The legacy tree's two unique files are an ignored build-run `.gitignore` and an aborted outdated UI-rebuild log; neither is product source to import. Old decorative UI plans are superseded. Keep deployment configuration production-only. The removed Genius search/scrape/cache path is a starting point for the song-evidence rebuild, not a forbidden area; recover it from history and harden it against the match-quality findings. Reassess every kept test against the build brief instead of retaining it solely because it exists.
 
 The old directory is not a Git worktree and no `scottdraper8/song-analysis` repository was visible to the authenticated GitHub account. The user authorized removal of only `/var/home/scott/Repos/song-analysis` after all useful material is integrated and all required checks pass. Do not touch any remote repository or any other path.
 

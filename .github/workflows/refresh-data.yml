@@ -45,9 +45,7 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
-      - name: Require source rights record
-        run: test -s pipeline/rights.json
-      - name: Build rights-approved candidate
+      - name: Build release candidate
         run: pnpm pipeline:ingest
       - name: Require a generated release candidate
         run: test -s .cache/loveless-data/manifest.json
@@ -67,4 +65,4 @@ jobs:
       - name: Publish workflow summary
         run: |
           echo "## Production data release" >> "$GITHUB_STEP_SUMMARY"
-          echo "The candidate passed source-rights and release validation before publication." >> "$GITHUB_STEP_SUMMARY"
+          echo "The candidate passed release validation before publication." >> "$GITHUB_STEP_SUMMARY"

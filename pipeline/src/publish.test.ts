@@ -16,7 +16,6 @@ import {
   readSummary,
   verifyManifestFiles,
 } from './publish'
-import { assertSourceRights } from './rights'
 
 const rows = syntheticAppearances.map((appearance) =>
   flattenAnalysis(appearance, classifyLyrics('we choose each other and stay together forever')),
@@ -45,7 +44,7 @@ describe('published summary asset', () => {
   })
 })
 
-describe('rights-gated dataset publication', () => {
+describe('dataset publication', () => {
   let temporaryRoot: string
 
   afterEach(async () => {
@@ -76,59 +75,26 @@ describe('rights-gated dataset publication', () => {
     )
   })
 
-  it('rejects an empty source list before attempting any rights lookup', async () => {
-    await expect(assertSourceRights([], [])).rejects.toThrow('at least one source must be named')
-  })
-
-  it('leaves the active manifest and output tree untouched when source rights are denied', async () => {
-    temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-rights-denied-'))
+  it('rejects an empty source list before creating release artifacts', async () => {
+    temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-no-source-'))
     const outputDirectory = join(temporaryRoot, 'release-root')
-    const rightsRecordPath = join(temporaryRoot, 'rights.json')
-    await writeFile(
-      rightsRecordPath,
-      JSON.stringify({
-        schemaVersion: 1,
-        sources: [{ name: 'billboard-fixture', status: 'denied', permittedUses: [] }],
-      }),
+    await expect(publishDataset([], { outputDirectory })).rejects.toThrow(
+      'Cannot publish an empty dataset',
     )
-
-    await expect(
-      publishDataset(rows, { outputDirectory, rightsRecordPath, datasetVersion: 'denied' }),
-    ).rejects.toThrow('rights for source "billboard-fixture" are not documented')
-    await expect(readFile(join(outputDirectory, 'manifest.json'), 'utf8')).rejects.toMatchObject({
-      code: 'ENOENT',
-    })
     await expect(access(outputDirectory)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
-  it('publishes a complete checksummed version to an isolated directory when rights are explicit', async () => {
+  it('publishes a complete checksummed version to an isolated directory', async () => {
     temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-publish-valid-'))
     const outputDirectory = join(temporaryRoot, 'release-root')
-    const rightsRecordPath = join(temporaryRoot, 'rights.json')
-    await writeFile(
-      rightsRecordPath,
-      JSON.stringify({
-        schemaVersion: 1,
-        sources: [
-          {
-            name: 'billboard-fixture',
-            status: 'permitted',
-            evidenceUrl: 'https://example.test/test-only-rights-record',
-            reviewedAt: '2026-01-01T00:00:00.000Z',
-            permittedUses: ['acquire', 'transform', 'analyze', 'public-distribution'],
-          },
-        ],
-      }),
-    )
 
     await expect(
-      publishDataset(rows, { outputDirectory, rightsRecordPath, datasetVersion: '../outside' }),
+      publishDataset(rows, { outputDirectory, datasetVersion: '../outside' }),
     ).rejects.toThrow('safe single path segment')
     await expect(access(outputDirectory)).rejects.toMatchObject({ code: 'ENOENT' })
 
     const manifest = await publishDataset(rows, {
       outputDirectory,
-      rightsRecordPath,
       datasetVersion: 'synthetic-test-release',
     })
     const summaryPath = join(
@@ -163,30 +129,14 @@ describe('rights-gated dataset publication', () => {
   it('creates a new immutable release for repeated identical rows', async () => {
     temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-repeated-refresh-'))
     const outputDirectory = join(temporaryRoot, 'release-root')
-    const rightsRecordPath = join(temporaryRoot, 'rights.json')
-    await writeFile(
-      rightsRecordPath,
-      JSON.stringify({
-        schemaVersion: 1,
-        sources: [
-          {
-            name: 'billboard-fixture',
-            status: 'permitted',
-            evidenceUrl: 'https://example.test/repeated-refresh-rights',
-            reviewedAt: '2026-01-01T00:00:00.000Z',
-            permittedUses: ['acquire', 'transform', 'analyze', 'public-distribution'],
-          },
-        ],
-      }),
-    )
 
-    const first = await publishDataset(rows, { outputDirectory, rightsRecordPath })
+    const first = await publishDataset(rows, { outputDirectory })
     const firstParquetPath = join(
       outputDirectory,
       first.files.find((file) => file.name === 'song_analysis.parquet')!.path,
     )
     const firstParquet = await readFile(firstParquetPath)
-    const second = await publishDataset(rows, { outputDirectory, rightsRecordPath })
+    const second = await publishDataset(rows, { outputDirectory })
 
     expect(second.datasetVersion).not.toBe(first.datasetVersion)
     expect(await readFile(firstParquetPath)).toEqual(firstParquet)
@@ -205,27 +155,10 @@ describe('rights-gated dataset publication', () => {
     const prior = '{"datasetVersion":"known-good"}\n'
     await writeFile(activeManifest, prior)
     await mkdir(join(outputDirectory, 'releases', 'occupied-version'), { recursive: true })
-    const rightsRecordPath = join(temporaryRoot, 'rights.json')
-    await writeFile(
-      rightsRecordPath,
-      JSON.stringify({
-        schemaVersion: 1,
-        sources: [
-          {
-            name: 'billboard-fixture',
-            status: 'permitted',
-            evidenceUrl: 'https://example.test/rights-record',
-            reviewedAt: '2026-01-01T00:00:00.000Z',
-            permittedUses: ['acquire', 'transform', 'analyze', 'public-distribution'],
-          },
-        ],
-      }),
-    )
 
     await expect(
       publishDataset(rows, {
         outputDirectory,
-        rightsRecordPath,
         datasetVersion: 'occupied-version',
       }),
     ).rejects.toThrow('Dataset version already exists: occupied-version')

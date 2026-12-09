@@ -26,6 +26,7 @@
     "pipeline:validate": "tsx pipeline/src/cli.ts validate",
     "pipeline:inspect": "tsx pipeline/src/cli.ts inspect",
     "pipeline:source-dry-run": "tsx pipeline/src/cli.ts source-dry-run",
+    "pipeline:subq-probe": "tsx pipeline/src/cli.ts subq-probe",
     "pipeline:publish-r2": "tsx pipeline/src/publish-r2.ts",
     "pipeline:rollback-r2": "tsx pipeline/src/rollback-r2.ts",
     "cf-typegen": "wrangler types"

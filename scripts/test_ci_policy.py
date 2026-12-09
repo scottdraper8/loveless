@@ -114,9 +114,7 @@ jobs:
         with:
           egress-policy: block
           allowed-endpoints: github.com:443
-      - name: Require source rights record
-        run: test -s pipeline/rights.json
-      - name: Build rights-approved candidate
+      - name: Build release candidate
         run: pnpm pipeline:ingest
       - name: Require a generated release candidate
         run: test -s .cache/loveless-data/manifest.json
@@ -311,14 +309,14 @@ jobs:
         )
         self.assertTrue(any("build must validate the production Worker configuration" in issue for issue in validate(self.root)))
 
-    def test_production_rights_validation_bucket_and_source_archive_gates_are_discriminating(self) -> None:
+    def test_production_candidate_bucket_and_source_archive_gates_are_discriminating(self) -> None:
         self._rewrite_workflow(
             "refresh-data.yml",
             lambda workflow: workflow["jobs"]["publish"]["steps"].remove(
                 next(
                     step
                     for step in workflow["jobs"]["publish"]["steps"]
-                    if step.get("name") == "Require source rights record"
+                    if step.get("name") == "Require a generated release candidate"
                 )
             ),
         )
@@ -341,7 +339,7 @@ jobs:
             steps.insert(2, publish)
 
         self._rewrite_workflow("refresh-data.yml", publish_before_validation)
-        self.assertTrue(any("rights and candidate validation must precede R2 publication" in issue for issue in validate(self.root)))
+        self.assertTrue(any("candidate validation must precede R2 publication" in issue for issue in validate(self.root)))
 
         def build_before_archive(workflow):
             steps = workflow["jobs"]["deploy"]["steps"]

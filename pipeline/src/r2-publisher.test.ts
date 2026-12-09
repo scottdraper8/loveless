@@ -16,18 +16,6 @@ import {
 
 const temporaryDirectories: string[] = []
 const sourceName = 'licensed-chart-source'
-const rightsRecord = {
-  schemaVersion: 1,
-  sources: [
-    {
-      name: sourceName,
-      status: 'permitted',
-      evidenceUrl: 'https://example.test/terms',
-      reviewedAt: '2026-11-30T00:00:00.000Z',
-      permittedUses: ['acquire', 'transform', 'analyze', 'public-distribution'],
-    },
-  ],
-}
 
 afterEach(async () => {
   await Promise.all(
@@ -72,7 +60,7 @@ class MemoryAdapter implements R2PublishAdapter {
 
 async function candidate(
   version: string,
-  options: { denied?: boolean; invalidParquet?: boolean; allAbstained?: boolean } = {},
+  options: { invalidParquet?: boolean; allAbstained?: boolean } = {},
 ) {
   const directory = await mkdtemp(join(tmpdir(), 'loveless-r2-test-'))
   temporaryDirectories.push(directory)
@@ -181,16 +169,7 @@ async function candidate(
     limitations: [],
   }
   await writeFile(join(directory, 'manifest.json'), JSON.stringify(manifest))
-  const rightsPath = join(directory, 'rights.json')
-  await writeFile(
-    rightsPath,
-    JSON.stringify(
-      options.denied
-        ? { schemaVersion: 1, sources: [{ ...rightsRecord.sources[0], status: 'denied' }] }
-        : rightsRecord,
-    ),
-  )
-  return { dataDirectory: directory, rightsRecordPath: rightsPath }
+  return { dataDirectory: directory }
 }
 
 describe('trusted R2 publisher', () => {
@@ -203,14 +182,7 @@ describe('trusted R2 publisher', () => {
     expect(adapter.calls).toEqual([])
   })
 
-  it('checks local rights, schema, and checksums before any adapter call', async () => {
-    const deniedCandidate = await candidate('denied-1', { denied: true })
-    const deniedAdapter = new MemoryAdapter()
-    await expect(
-      publishLocalCandidate({ adapter: deniedAdapter, ...deniedCandidate }),
-    ).rejects.toThrow(/rights.*not documented/)
-    expect(deniedAdapter.calls).toEqual([])
-
+  it('checks schema and checksums before any adapter call', async () => {
     const invalid = await candidate('invalid-1', { invalidParquet: true })
     const invalidAdapter = new MemoryAdapter()
     await expect(publishLocalCandidate({ adapter: invalidAdapter, ...invalid })).rejects.toThrow(
@@ -324,20 +296,8 @@ describe('trusted R2 publisher', () => {
       Buffer.from(adapter.objects.get('published/manifest.json')!.body).toString(),
     )
     expect(current.datasetVersion).toBe('new-active')
-    const activeBeforeDeniedRollback = adapter.objects.get('published/manifest.json')
-    const deniedRights = await candidate('denied-rollback', { denied: true })
-    await expect(
-      rollbackPublishedRelease({
-        adapter,
-        rightsRecordPath: deniedRights.rightsRecordPath,
-        datasetVersion: 'rollback-target',
-      }),
-    ).rejects.toThrow(/rights.*not documented/)
-    expect(adapter.objects.get('published/manifest.json')).toBe(activeBeforeDeniedRollback)
-
     const restored = await rollbackPublishedRelease({
       adapter,
-      rightsRecordPath: first.rightsRecordPath,
       datasetVersion: 'rollback-target',
     })
     expect(restored.datasetVersion).toBe('rollback-target')

@@ -7,7 +7,6 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { DuckDBInstance } from '@duckdb/node-api'
 import type { SongAnalysis } from './domain'
 import { assertQuality } from './quality'
-import { assertPublicationRights } from './rights'
 import {
   type DatasetManifest,
   type DatasetSummary,
@@ -27,7 +26,6 @@ export async function publishDataset(
     datasetVersion?: string
     sourceMetadata?: DatasetManifest['sourceMetadata']
     outputDirectory?: string
-    rightsRecordPath?: string
   } = {},
 ): Promise<DatasetManifest> {
   const quality = assertQuality(rows)
@@ -39,7 +37,6 @@ export async function publishDataset(
     throw new Error('Cannot publish a dataset with no classified songs')
   }
   const outputDirectory = resolve(options.outputDirectory ?? releaseRoot)
-  await assertPublicationRights(Object.keys(quality.sourceCounts), options.rightsRecordPath)
 
   const datasetVersion =
     options.datasetVersion ?? `dataset-${hashRows(rows).slice(0, 16)}-${randomUUID()}`
@@ -190,7 +187,7 @@ export async function verifyManifestFiles(
   }
 }
 
-/** Allows a clean rights-closed checkout to validate without inventing a dataset. */
+/** Allows a checkout without a published dataset to validate without inventing one. */
 export async function assertNoReleaseArtifactsWithoutManifest(
   dataDirectory = releaseRoot,
 ): Promise<void> {

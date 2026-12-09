@@ -5,6 +5,7 @@ import { access, copyFile, mkdir, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { DuckDBInstance } from '@duckdb/node-api'
 import { analyzeAppearances } from './analysis'
+import { loadLocalEnv } from './load-env'
 import {
   assertNoReleaseArtifactsWithoutManifest,
   manifestFilePath,
@@ -14,14 +15,12 @@ import {
   verifyManifestFiles,
 } from './publish'
 import { assertQuality } from './quality'
-import { assertSourceRights } from './rights'
 import { CommunityJsonSource } from './sources'
+import { decide } from './subq'
+
+loadLocalEnv()
 
 async function ingestCommunity(): Promise<void> {
-  await assertSourceRights(
-    ['billboard-community'],
-    ['acquire', 'transform', 'analyze', 'public-distribution'],
-  )
   const maxAgeValue = process.env.BILLBOARD_SOURCE_MAX_AGE_DAYS
   const source = new CommunityJsonSource({
     baseUrl: process.env.BILLBOARD_SOURCE_BASE_URL,
@@ -51,15 +50,7 @@ async function ensureLocal(): Promise<void> {
   try {
     const manifest = await readManifest()
     const parquet = manifestFilePath(manifest, 'song_analysis.parquet')
-    await Promise.all([
-      access(parquet),
-      assertSourceRights(manifest.sources, [
-        'acquire',
-        'transform',
-        'analyze',
-        'public-distribution',
-      ]),
-    ])
+    await access(parquet)
     console.log(`Using local dataset at ${parquet}`)
   } catch {
     console.log(
@@ -82,12 +73,6 @@ async function validate(): Promise<void> {
     )
     return
   }
-  await assertSourceRights(manifest.sources, [
-    'acquire',
-    'transform',
-    'analyze',
-    'public-distribution',
-  ])
   const summary = await readSummary()
   const parquetPath = manifestFilePath(manifest, 'song_analysis.parquet')
   const parquetFile = manifest.files.find((file) => file.name === 'song_analysis.parquet')
@@ -147,7 +132,6 @@ async function inspect(): Promise<void> {
 }
 
 async function sourceDryRun(): Promise<void> {
-  await assertSourceRights(['billboard-community'], ['acquire'])
   const maxAgeValue = process.env.BILLBOARD_SOURCE_MAX_AGE_DAYS
   const source = new CommunityJsonSource({
     baseUrl: process.env.BILLBOARD_SOURCE_BASE_URL,
@@ -156,6 +140,29 @@ async function sourceDryRun(): Promise<void> {
   const report = await source.checkHealth()
   console.log(JSON.stringify(report, null, 2))
   if (!report.ok) process.exitCode = 1
+}
+
+async function subqProbe(): Promise<void> {
+  const apiKey = process.env.SUBQ_API_KEY
+  if (!apiKey) throw new Error('SUBQ_API_KEY is not set in the environment or .env')
+  const result = await decide({
+    apiKey,
+    state:
+      'A song lyric says: we met in June, I knew from the first night, and we are still together years later.',
+    questions: {
+      romantic_partner: {
+        type: 'noul',
+        instructions: 'Does the text describe a romantic relationship?',
+        criteria: {
+          true: 'A romantic partner or romantic interest is described',
+          false: 'No romantic relationship is described',
+        },
+      },
+    },
+  })
+  console.log(
+    JSON.stringify({ model: result.model, answers: result.answers, usage: result.usage }, null, 2),
+  )
 }
 
 async function prepareDuckDbAssets(includeWasm: boolean): Promise<void> {
@@ -185,6 +192,7 @@ else if (command === 'ensure-local') await ensureLocal()
 else if (command === 'validate') await validate()
 else if (command === 'inspect') await inspect()
 else if (command === 'source-dry-run') await sourceDryRun()
+else if (command === 'subq-probe') await subqProbe()
 else if (command === 'prepare-local-assets') await prepareLocalAssets()
 else if (command === 'prepare-worker-assets') await prepareWorkerAssets()
 else throw new Error(`Unknown command: ${command ?? '<missing>'}`)
