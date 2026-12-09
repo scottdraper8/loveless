@@ -45,7 +45,7 @@ PRODUCTION_WORKFLOWS = {
     "refresh-data.yml": {
         "job": "publish",
         "required_steps": [
-            "Build release candidate",
+            "Build release candidate from committed judgments",
             "Require a generated release candidate",
             "Validate release candidate",
             "Require the production R2 bucket",
@@ -141,7 +141,7 @@ def check_production_workflow(path: Path, errors: list[str]) -> None:
         permitted_secret_step_names = {"Deploy Worker"}
     else:
         required_order = [
-            "Build release candidate",
+            "Build release candidate from committed judgments",
             "Require a generated release candidate",
             "Validate release candidate",
             "Require the production R2 bucket",

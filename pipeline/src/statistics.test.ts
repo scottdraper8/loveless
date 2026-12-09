@@ -2,60 +2,62 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest'
-import { type ChartAppearance, classifyLyrics, flattenAnalysis } from './domain'
-import { exposureWeighted, songWeighted } from './statistics'
+import { flattenAnalysis, unavailableJudgment } from './domain'
+import { judgment, syntheticAppearances } from './fixtures'
+import { exposureWeighted, labelPrevalence, songWeighted, wilsonInterval } from './statistics'
 
-const appearance = (
-  chartType: ChartAppearance['chartType'],
-  chartDate: string,
-): ChartAppearance => ({
-  source: 'billboard-fixture',
-  chartType,
-  chartDate,
-  year: 2020,
-  rank: 1,
-  weeksOnChart: 1,
-  songId: 'same-song',
-  title: 'Same Song',
-  artist: 'An Artist',
-  genre: 'pop',
-})
+const annual = syntheticAppearances.filter((row) => row.chartType === 'annual-snapshot')
+const weekly = syntheticAppearances.filter((row) => row.chartType === 'weekly-hot-100')
 
-describe('analysis aggregation', () => {
-  it('counts a year-end song once even when it also has repeated weekly appearances', () => {
-    const classification = classifyLyrics('I promise forever, together, always.')
+describe('multi-label aggregation', () => {
+  it('computes independent prevalence over classified observations', () => {
     const rows = [
-      flattenAnalysis(appearance('year-end-top-100', '2020-12-31'), classification),
-      flattenAnalysis(appearance('weekly-hot-100', '2020-01-01'), classification),
-      flattenAnalysis(appearance('weekly-hot-100', '2020-01-08'), classification),
+      flattenAnalysis(annual[0]!, judgment({ attraction: 0.9, conflict: 0.7 })),
+      flattenAnalysis(annual[1]!, judgment({ commitment: 0.8 })),
     ]
-    expect(songWeighted(rows)[0].denominator).toBe(1)
-    expect(exposureWeighted(rows)[0].denominator).toBe(2)
-    expect(songWeighted(rows)[0].commitment).toBeGreaterThan(0.5)
+
+    const [year] = songWeighted(rows).filter((aggregate) => aggregate.year === 2018)
+    expect(year?.classified).toBe(2)
+    expect(year?.total).toBe(2)
+    expect(year?.prevalence.attraction).toBeCloseTo(0.5)
+    expect(year?.prevalence.conflict).toBeCloseTo(0.5)
+    expect(year?.prevalence.commitment).toBeCloseTo(0.5)
+    expect(year?.prevalence.bereavement).toBe(0)
+    expect(year?.meanProbability.attraction).toBeCloseTo(0.45)
   })
 
-  it('keeps the best-ranked duplicate year-end appearance', () => {
-    const classification = classifyLyrics('I promise forever, together, always.')
+  it('counts a song once per year but every weekly appearance for exposure', () => {
+    const repeated = weekly[0]!
     const rows = [
-      flattenAnalysis({ ...appearance('year-end-top-100', '2020-12-31'), rank: 8 }, classification),
-      flattenAnalysis({ ...appearance('year-end-top-100', '2020-12-31'), rank: 2 }, classification),
+      flattenAnalysis(annual[3]!, judgment({ desire: 0.9 })),
+      flattenAnalysis(repeated, judgment({ desire: 0.9 })),
+      flattenAnalysis({ ...repeated, chartDate: '2019-04-13' }, judgment({ desire: 0.9 })),
     ]
-    expect(songWeighted(rows)[0].denominator).toBe(1)
+
+    const annual2019 = songWeighted(rows).find((aggregate) => aggregate.year === 2019)
+    const weekly2019 = exposureWeighted(rows).find((aggregate) => aggregate.year === 2019)
+    expect(annual2019?.total).toBe(1)
+    expect(weekly2019?.total).toBe(2)
   })
 
-  it('excludes abstentions from theme prevalence denominators', () => {
-    const classified = flattenAnalysis(
-      { ...appearance('weekly-hot-100', '2020-01-01'), songId: 'classified' },
-      classifyLyrics('I promise forever, together, always.'),
-    )
-    const abstained = flattenAnalysis(
-      { ...appearance('weekly-hot-100', '2020-01-08'), songId: 'abstained' },
-      classifyLyrics(''),
-    )
+  it('keeps abstentions in coverage but out of the prevalence denominator', () => {
+    const rows = [
+      flattenAnalysis(weekly[0]!, judgment({ affection: 0.9 })),
+      flattenAnalysis(weekly[1]!, unavailableJudgment('instrumental', 'test:instrumental')),
+    ]
 
-    const result = exposureWeighted([classified, abstained])
-    expect(result[0]?.denominator).toBe(1)
-    expect(result[0]?.commitment).toBeGreaterThan(0.5)
-    expect(result[0]?.other).toBeLessThan(0.5)
+    const [year] = exposureWeighted(rows)
+    expect(year?.total).toBe(2)
+    expect(year?.classified).toBe(1)
+    expect(year?.prevalence.affection).toBe(1)
+    expect(labelPrevalence(rows).affection).toBe(1)
+  })
+
+  it('reports a Wilson interval that narrows with the sample', () => {
+    const small = wilsonInterval(5, 10)
+    const large = wilsonInterval(500, 1000)
+    expect(small.lower).toBeGreaterThan(0)
+    expect(small.upper).toBeLessThan(1)
+    expect(large.upper - large.lower).toBeLessThan(small.upper - small.lower)
   })
 })

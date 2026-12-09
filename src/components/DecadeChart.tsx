@@ -3,70 +3,83 @@
 
 import type { EChartsOption } from 'echarts'
 import { useMemo } from 'react'
-import type { ThemeAggregate, ThemeKey } from '~/lib/data'
-import { themeLabels } from '~/lib/data'
+import { THEMES, type ThemeAggregate, themeLabels, type ThemeShares } from '~/lib/data'
 import { EChart } from './EChart'
 
-export function DecadeChart({ data }: Readonly<{ data: ThemeAggregate[] }>) {
-  const themes = Object.keys(themeLabels) as ThemeKey[]
-
-  const option: EChartsOption = useMemo(() => {
-    const decades = new Map<number, { count: number; totals: Record<ThemeKey, number> }>()
-    for (const row of data) {
-      const decade = Math.floor(row.year / 10) * 10
-      const existing = decades.get(decade) ?? {
-        count: 0,
-        totals: { attraction: 0, dysfunction: 0, commitment: 0, lust: 0, other: 0 },
-      }
-      existing.count++
-      for (const t of themes) existing.totals[t] += row[t]
-      decades.set(decade, existing)
+/**
+ * Decades are combined from yearly counts weighted by the number of classified
+ * observations, so a sparse year cannot outweigh a dense one.
+ */
+function decadeShares(data: ThemeAggregate[]): Array<{ decade: number; shares: ThemeShares }> {
+  const decades = new Map<number, { classified: number; sums: ThemeShares }>()
+  for (const row of data) {
+    const decade = Math.floor(row.year / 10) * 10
+    const entry = decades.get(decade) ?? {
+      classified: 0,
+      sums: Object.fromEntries(THEMES.map((theme) => [theme, 0])) as ThemeShares,
     }
+    entry.classified += row.classified
+    for (const theme of THEMES) entry.sums[theme] += row.prevalence[theme] * row.classified
+    decades.set(decade, entry)
+  }
+  return [...decades.entries()]
+    .sort(([left], [right]) => left - right)
+    .map(([decade, entry]) => ({
+      decade,
+      shares: Object.fromEntries(
+        THEMES.map((theme) => [
+          theme,
+          entry.classified === 0 ? 0 : entry.sums[theme] / entry.classified,
+        ]),
+      ) as ThemeShares,
+    }))
+}
 
-    const labels = [...decades.keys()].sort((a, b) => a - b).map((d) => `${d}s`)
-    const decadeKeys = [...decades.keys()].sort((a, b) => a - b)
+export function DecadeChart({ data }: Readonly<{ data: ThemeAggregate[] }>) {
+  const shares = useMemo(() => decadeShares(data), [data])
 
-    return {
+  const option: EChartsOption = useMemo(
+    () => ({
       animation: false,
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
         valueFormatter: (value: unknown) => `${(Number(value) * 100).toFixed(1)}%`,
       },
-      legend: { bottom: 0 },
-      grid: { left: 52, right: 20, top: 16, bottom: 48 },
+      legend: { bottom: 0, type: 'scroll' },
+      grid: { left: 52, right: 20, top: 16, bottom: 96 },
       xAxis: {
         type: 'value',
         max: 1,
-        axisLabel: { formatter: (v: number) => `${Math.round(v * 100)}%` },
+        axisLabel: { formatter: (value: number) => `${Math.round(value * 100)}%` },
       },
-      yAxis: { type: 'category', data: labels },
-      series: themes.map((t) => ({
-        name: themeLabels[t],
+      yAxis: { type: 'category', data: shares.map((entry) => `${entry.decade}s`) },
+      series: THEMES.map((theme) => ({
+        name: themeLabels[theme],
         type: 'bar',
-        stack: 'decade',
-        data: decadeKeys.map((d) => {
-          const entry = decades.get(d)!
-          return entry.totals[t] / entry.count
-        }),
+        data: shares.map((entry) => entry.shares[theme]),
         emphasis: { focus: 'series' },
       })),
-    }
-  }, [data])
+    }),
+    [shares],
+  )
 
   if (data.length < 3) return <p>At least three years of data are needed for this comparison.</p>
 
   return (
     <>
-      <EChart option={option} label="Theme composition by decade, with a data table below" />
+      <EChart
+        option={option}
+        label="Share of classified songs carrying each theme by decade, with a data table below"
+      />
       <details>
         <summary>View decade data table</summary>
         <table>
-          <caption>Average theme scores by decade</caption>
+          <caption>Share of classified observations carrying each theme, by decade</caption>
           <thead>
             <tr>
               <th scope="col">Decade</th>
-              {themes.map((theme) => (
+              {THEMES.map((theme) => (
                 <th scope="col" key={theme}>
                   {themeLabels[theme]}
                 </th>
@@ -74,25 +87,14 @@ export function DecadeChart({ data }: Readonly<{ data: ThemeAggregate[] }>) {
             </tr>
           </thead>
           <tbody>
-            {[...new Set(data.map((row) => Math.floor(row.year / 10) * 10))]
-              .sort((a, b) => a - b)
-              .map((decade) => {
-                const years = data.filter((row) => Math.floor(row.year / 10) * 10 === decade)
-                return (
-                  <tr key={decade}>
-                    <th scope="row">{decade}s</th>
-                    {themes.map((theme) => (
-                      <td key={theme}>
-                        {(
-                          (years.reduce((sum, row) => sum + row[theme], 0) / years.length) *
-                          100
-                        ).toFixed(1)}
-                        %
-                      </td>
-                    ))}
-                  </tr>
-                )
-              })}
+            {shares.map((entry) => (
+              <tr key={entry.decade}>
+                <th scope="row">{entry.decade}s</th>
+                {THEMES.map((theme) => (
+                  <td key={theme}>{(entry.shares[theme] * 100).toFixed(1)}%</td>
+                ))}
+              </tr>
+            ))}
           </tbody>
         </table>
       </details>

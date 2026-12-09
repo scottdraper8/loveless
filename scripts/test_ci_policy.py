@@ -114,8 +114,8 @@ jobs:
         with:
           egress-policy: block
           allowed-endpoints: github.com:443
-      - name: Build release candidate
-        run: pnpm pipeline:ingest
+      - name: Build release candidate from committed judgments
+        run: pnpm pipeline:build-dataset --from-repo
       - name: Require a generated release candidate
         run: test -s .cache/loveless-data/manifest.json
       - name: Validate release candidate

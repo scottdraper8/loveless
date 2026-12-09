@@ -14,6 +14,7 @@ import { Route as LovelessRouteImport } from './routes/loveless'
 import { Route as LovelessIndexRouteImport } from './routes/loveless.index'
 import { Route as LovelessMethodologyRouteImport } from './routes/loveless.methodology'
 import { Route as LovelessDataSplatRouteImport } from './routes/loveless.data.$'
+import { Route as LovelessSongSongIdRouteImport } from './routes/loveless.song.$songId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,11 @@ const LovelessDataSplatRoute = LovelessDataSplatRouteImport.update({
   path: '/data/$',
   getParentRoute: () => LovelessRoute,
 } as any)
+const LovelessSongSongIdRoute = LovelessSongSongIdRouteImport.update({
+  id: '/song/$songId',
+  path: '/song/$songId',
+  getParentRoute: () => LovelessRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,12 +53,14 @@ export interface FileRoutesByFullPath {
   '/loveless/methodology': typeof LovelessMethodologyRoute
   '/loveless/': typeof LovelessIndexRoute
   '/loveless/data/$': typeof LovelessDataSplatRoute
+  '/loveless/song/$songId': typeof LovelessSongSongIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/loveless/methodology': typeof LovelessMethodologyRoute
   '/loveless': typeof LovelessIndexRoute
   '/loveless/data/$': typeof LovelessDataSplatRoute
+  '/loveless/song/$songId': typeof LovelessSongSongIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,6 +69,7 @@ export interface FileRoutesById {
   '/loveless/methodology': typeof LovelessMethodologyRoute
   '/loveless/': typeof LovelessIndexRoute
   '/loveless/data/$': typeof LovelessDataSplatRoute
+  '/loveless/song/$songId': typeof LovelessSongSongIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -70,8 +79,14 @@ export interface FileRouteTypes {
     | '/loveless/methodology'
     | '/loveless/'
     | '/loveless/data/$'
+    | '/loveless/song/$songId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/loveless/methodology' | '/loveless' | '/loveless/data/$'
+  to:
+    | '/'
+    | '/loveless/methodology'
+    | '/loveless'
+    | '/loveless/data/$'
+    | '/loveless/song/$songId'
   id:
     | '__root__'
     | '/'
@@ -79,6 +94,7 @@ export interface FileRouteTypes {
     | '/loveless/methodology'
     | '/loveless/'
     | '/loveless/data/$'
+    | '/loveless/song/$songId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -123,6 +139,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovelessDataSplatRouteImport
       parentRoute: typeof LovelessRoute
     }
+    '/loveless/song/$songId': {
+      id: '/loveless/song/$songId'
+      path: '/song/$songId'
+      fullPath: '/loveless/song/$songId'
+      preLoaderRoute: typeof LovelessSongSongIdRouteImport
+      parentRoute: typeof LovelessRoute
+    }
   }
 }
 
@@ -130,12 +153,14 @@ interface LovelessRouteChildren {
   LovelessMethodologyRoute: typeof LovelessMethodologyRoute
   LovelessIndexRoute: typeof LovelessIndexRoute
   LovelessDataSplatRoute: typeof LovelessDataSplatRoute
+  LovelessSongSongIdRoute: typeof LovelessSongSongIdRoute
 }
 
 const LovelessRouteChildren: LovelessRouteChildren = {
   LovelessMethodologyRoute: LovelessMethodologyRoute,
   LovelessIndexRoute: LovelessIndexRoute,
   LovelessDataSplatRoute: LovelessDataSplatRoute,
+  LovelessSongSongIdRoute: LovelessSongSongIdRoute,
 }
 
 const LovelessRouteWithChildren = LovelessRoute._addFileChildren(

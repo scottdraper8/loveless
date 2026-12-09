@@ -17,13 +17,15 @@ const summaryKey = `releases/${version}/summary.json`
 const parquetBytes = new TextEncoder().encode('0123456789')
 const manifestBytes = new TextEncoder().encode(
   JSON.stringify({
-    schemaVersion: 1,
+    schemaVersion: 2,
     status: 'published',
     datasetVersion: version,
     generatedAt: uploaded.toISOString(),
     rowCount: 0,
     yearRange: [],
     sources: ['sample'],
+    rubricVersion: 'rubric-test',
+    judgmentModel: 'test-model',
     files: [
       {
         name: 'song_analysis.parquet',

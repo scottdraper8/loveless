@@ -3,11 +3,55 @@
 
 import { z } from 'zod'
 
-export const themeSchema = z.enum(['attraction', 'dysfunction', 'commitment', 'lust', 'other'])
+/**
+ * Chart bases:
+ * - `weekly-hot-100`: one row per song per weekly chart.
+ * - `annual-snapshot`: one row per song on each year's final weekly chart.
+ *   This is not Billboard's official year-end chart, which the source does not
+ *   publish, and must never be described as one.
+ */
+export const chartTypeSchema = z.enum(['weekly-hot-100', 'annual-snapshot'])
+
+/** Independent relationship theme labels. A song may carry several or none. */
+export const themeNameSchema = z.enum([
+  'attraction',
+  'affection',
+  'commitment',
+  'longing',
+  'conflict',
+  'breakup',
+  'bereavement',
+  'desire',
+  'sexual-content',
+  'other',
+])
+
+export const songScopeSchema = z.enum([
+  'romantic',
+  'sexual',
+  'family',
+  'friendship',
+  'other',
+  'uncertain',
+])
+
+export const toneSchema = z.enum(['positive', 'negative', 'mixed', 'neutral', 'unknown'])
+
+export const judgmentStatusSchema = z.enum([
+  'classified',
+  'instrumental',
+  'no-source',
+  'ambiguous-match',
+  'error',
+])
+
+export const matchQualitySchema = z.enum(['exact', 'verified-search', 'ambiguous', 'none'])
+
+export const evidenceSourceSchema = z.enum(['lrclib', 'genius', 'none'])
 
 export const rawChartRecordSchema = z.object({
   source: z.string().min(1),
-  chartType: z.enum(['weekly-hot-100', 'year-end-top-100']),
+  chartType: chartTypeSchema,
   chartDate: z.iso.date(),
   year: z.int().min(1958).max(2100),
   rank: z.int().positive(),
@@ -41,7 +85,7 @@ export const communityValidDatesSchema = z.array(z.iso.date()).min(1)
 
 export const chartAppearanceSchema = z.object({
   source: z.string().min(1),
-  chartType: z.enum(['weekly-hot-100', 'year-end-top-100']),
+  chartType: chartTypeSchema,
   chartDate: z.iso.date(),
   year: z.int().min(1958).max(2100),
   rank: z.int().positive(),
@@ -52,44 +96,83 @@ export const chartAppearanceSchema = z.object({
   genre: z.string().min(1),
 })
 
+/**
+ * One judged chart observation. Theme labels are independent booleans and
+ * their probabilities are per-label model estimates. They are deliberately not
+ * required to sum to one, and they are not calibrated song-level probabilities.
+ */
 export const songAnalysisSchema = chartAppearanceSchema
   .extend({
-    themeAttraction: z.number().min(0).max(1),
-    themeDysfunction: z.number().min(0).max(1),
-    themeCommitment: z.number().min(0).max(1),
-    themeLust: z.number().min(0).max(1),
-    themeOther: z.number().min(0).max(1),
-    confidence: z.number().min(0).max(1),
-    featureMethod: z.string().min(1),
-    classificationVersion: z.string().min(1),
-    classificationStatus: z.enum(['baseline', 'semantic-review', 'abstained']),
+    songScope: songScopeSchema,
+    tone: toneSchema,
+    labelAttraction: z.boolean(),
+    labelAffection: z.boolean(),
+    labelCommitment: z.boolean(),
+    labelLonging: z.boolean(),
+    labelConflict: z.boolean(),
+    labelBreakup: z.boolean(),
+    labelBereavement: z.boolean(),
+    labelDesire: z.boolean(),
+    labelSexualContent: z.boolean(),
+    labelOther: z.boolean(),
+    probAttraction: z.number().min(0).max(1),
+    probAffection: z.number().min(0).max(1),
+    probCommitment: z.number().min(0).max(1),
+    probLonging: z.number().min(0).max(1),
+    probConflict: z.number().min(0).max(1),
+    probBreakup: z.number().min(0).max(1),
+    probBereavement: z.number().min(0).max(1),
+    probDesire: z.number().min(0).max(1),
+    probSexualContent: z.number().min(0).max(1),
+    probOther: z.number().min(0).max(1),
+    judgmentStatus: judgmentStatusSchema,
+    matchQuality: matchQualitySchema,
+    evidenceSource: evidenceSourceSchema,
+    judgmentModel: z.string().min(1),
+    rubricVersion: z.string().min(1),
+    weakestProbability: z.number().min(0).max(1),
     provenance: z.string().min(1),
   })
   .superRefine((row, ctx) => {
-    const total =
-      row.themeAttraction +
-      row.themeDysfunction +
-      row.themeCommitment +
-      row.themeLust +
-      row.themeOther
-    if (Math.abs(total - 1) > 1e-6) {
+    const labels = [
+      row.labelAttraction,
+      row.labelAffection,
+      row.labelCommitment,
+      row.labelLonging,
+      row.labelConflict,
+      row.labelBreakup,
+      row.labelBereavement,
+      row.labelDesire,
+      row.labelSexualContent,
+      row.labelOther,
+    ]
+    if (row.judgmentStatus !== 'classified' && labels.some(Boolean)) {
       ctx.addIssue({
         code: 'custom',
-        message: `Theme scores must sum to 1 (received ${total})`,
-        path: ['themeAttraction'],
+        message: 'An unclassified row must not carry theme labels',
+        path: ['judgmentStatus'],
+      })
+    }
+    if (row.judgmentStatus === 'classified' && row.evidenceSource === 'none') {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'A classified row must name its evidence source',
+        path: ['evidenceSource'],
       })
     }
   })
 
+export const themePrevalenceSchema = z.record(themeNameSchema, z.number().min(0).max(1))
+
 export const themeAggregateSchema = z.object({
   year: z.int(),
-  denominator: z.int().nonnegative(),
-  attraction: z.number().min(0).max(1),
-  dysfunction: z.number().min(0).max(1),
-  commitment: z.number().min(0).max(1),
-  lust: z.number().min(0).max(1),
-  other: z.number().min(0).max(1),
+  classified: z.int().nonnegative(),
+  total: z.int().nonnegative(),
+  prevalence: themePrevalenceSchema,
+  meanProbability: themePrevalenceSchema,
 })
+
+export const judgmentStatusCountsSchema = z.record(judgmentStatusSchema, z.int().nonnegative())
 
 export const datasetSliceSummarySchema = z.object({
   aggregates: z.array(themeAggregateSchema),
@@ -97,32 +180,37 @@ export const datasetSliceSummarySchema = z.object({
   summary: z.object({
     rowCount: z.int().nonnegative(),
     yearCount: z.int().nonnegative(),
-    averageConfidence: z.number().min(0).max(1),
-    baselineCount: z.int().nonnegative(),
-    semanticReviewCount: z.int().nonnegative(),
-    abstainedCount: z.int().nonnegative(),
+    classifiedCount: z.int().nonnegative(),
+    statusCounts: judgmentStatusCountsSchema,
+    matchCounts: z.record(matchQualitySchema, z.int().nonnegative()),
+    meanWeakestProbability: z.number().min(0).max(1),
+    labelPrevalence: themePrevalenceSchema,
   }),
 })
 
 export const datasetSummarySchema = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   datasetVersion: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/),
   generatedAt: z.iso.datetime(),
+  rubricVersion: z.string().min(1),
+  judgmentModel: z.string().min(1),
   chartTypes: z.object({
     'weekly-hot-100': datasetSliceSummarySchema,
-    'year-end-top-100': datasetSliceSummarySchema,
+    'annual-snapshot': datasetSliceSummarySchema,
   }),
 })
 
 export const manifestSchema = z
   .object({
-    schemaVersion: z.literal(1),
+    schemaVersion: z.literal(2),
     status: z.literal('published'),
     datasetVersion: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/),
     generatedAt: z.iso.datetime(),
     rowCount: z.int().nonnegative(),
     yearRange: z.array(z.int()).max(2),
     sources: z.array(z.string().min(1)).min(1),
+    rubricVersion: z.string().min(1),
+    judgmentModel: z.string().min(1),
     sourceMetadata: z
       .array(
         z.object({
@@ -165,3 +253,10 @@ export type RawChartRecordInput = z.infer<typeof rawChartRecordSchema>
 export type SongAnalysisInput = z.infer<typeof songAnalysisSchema>
 export type DatasetManifest = z.infer<typeof manifestSchema>
 export type DatasetSummary = z.infer<typeof datasetSummarySchema>
+export type ThemeName = z.infer<typeof themeNameSchema>
+export type JudgmentStatus = z.infer<typeof judgmentStatusSchema>
+export type MatchQuality = z.infer<typeof matchQualitySchema>
+export type EvidenceSource = z.infer<typeof evidenceSourceSchema>
+export type SongScope = z.infer<typeof songScopeSchema>
+export type Tone = z.infer<typeof toneSchema>
+export type ChartType = z.infer<typeof chartTypeSchema>

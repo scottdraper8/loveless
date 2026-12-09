@@ -13,6 +13,8 @@ type PublishedDataset = {
   assetPath: string
   yearRange: number[]
   limitations: string[]
+  rubricVersion: string
+  judgmentModel: string
   summary: DatasetSummaryAsset
 }
 
@@ -52,6 +54,8 @@ export async function loadDatasetState(bucket: PrivateR2Bucket | undefined): Pro
       assetPath: `/loveless/data/${parquetFile.path}`,
       yearRange: manifest.yearRange,
       limitations: manifest.limitations,
+      rubricVersion: manifest.rubricVersion,
+      judgmentModel: manifest.judgmentModel,
       summary,
     }
   } catch {

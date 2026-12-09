@@ -7,6 +7,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DuckDBInstance } from '@duckdb/node-api'
 import { afterEach, describe, expect, it } from 'vitest'
+import { flattenAnalysis, type SongAnalysis, unavailableJudgment } from './domain'
+import { syntheticAppearances, syntheticJudgments } from './fixtures'
+import { assertQuality } from './quality'
+import { buildSummaryAsset } from './publish'
 import {
   type PublishObjectOptions,
   publishLocalCandidate,
@@ -15,7 +19,6 @@ import {
 } from './r2-publisher'
 
 const temporaryDirectories: string[] = []
-const sourceName = 'licensed-chart-source'
 
 afterEach(async () => {
   await Promise.all(
@@ -60,8 +63,12 @@ class MemoryAdapter implements R2PublishAdapter {
 
 async function candidate(
   version: string,
-  options: { invalidParquet?: boolean; allAbstained?: boolean } = {},
+  options: { rows?: SongAnalysis[]; invalidParquet?: boolean } = {},
 ) {
+  const rows =
+    options.rows ??
+    ([flattenAnalysis(syntheticAppearances[0]!, syntheticJudgments['fixture-first-light']!)] as
+      SongAnalysis[])
   const directory = await mkdtemp(join(tmpdir(), 'loveless-r2-test-'))
   temporaryDirectories.push(directory)
   const releaseDirectory = join(directory, 'releases', version)
@@ -70,30 +77,8 @@ async function candidate(
   if (options.invalidParquet) {
     await writeFile(parquetPath, 'not parquet')
   } else {
-    const row = {
-      source: sourceName,
-      chartType: 'weekly-hot-100',
-      chartDate: '2000-01-01',
-      year: 2000,
-      rank: 1,
-      weeksOnChart: 1,
-      songId: 'song-one',
-      title: 'Safe test title',
-      artist: 'Safe test artist',
-      genre: 'pop',
-      themeAttraction: 1,
-      themeDysfunction: 0,
-      themeCommitment: 0,
-      themeLust: 0,
-      themeOther: 0,
-      confidence: 0.5,
-      featureMethod: 'fixture',
-      classificationVersion: 'fixture-v1',
-      classificationStatus: options.allAbstained ? 'abstained' : 'baseline',
-      provenance: 'fixture',
-    }
     const jsonPath = join(releaseDirectory, 'rows.json')
-    await writeFile(jsonPath, JSON.stringify([row]))
+    await writeFile(jsonPath, JSON.stringify(rows))
     const instance = await DuckDBInstance.create(':memory:')
     const connection = await instance.connect()
     try {
@@ -107,61 +92,39 @@ async function candidate(
     await rm(jsonPath)
   }
   const parquet = await readFile(parquetPath)
+  const quality = assertQuality(rows)
   const summary = Buffer.from(
-    JSON.stringify({
-      schemaVersion: 1,
-      datasetVersion: version,
-      generatedAt: '2026-11-30T12:00:00.000Z',
-      chartTypes: {
-        'weekly-hot-100': {
-          aggregates: [],
-          genres: ['pop'],
-          summary: {
-            rowCount: 1,
-            yearCount: 1,
-            averageConfidence: 0.5,
-            baselineCount: options.allAbstained ? 0 : 1,
-            semanticReviewCount: 0,
-            abstainedCount: options.allAbstained ? 1 : 0,
-          },
-        },
-        'year-end-top-100': {
-          aggregates: [],
-          genres: [],
-          summary: {
-            rowCount: 0,
-            yearCount: 0,
-            averageConfidence: 0,
-            baselineCount: 0,
-            semanticReviewCount: 0,
-            abstainedCount: 0,
-          },
-        },
-      },
-    }),
+    JSON.stringify(
+      buildSummaryAsset(rows, version, '2026-11-30T12:00:00.000Z', quality, {
+        rubricVersion: 'rubric-test',
+        judgmentModel: 'test-model',
+      }),
+    ),
   )
   await writeFile(join(releaseDirectory, 'summary.json'), summary)
   const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
   const manifest = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     status: 'published',
     datasetVersion: version,
     generatedAt: '2026-11-30T12:00:00.000Z',
-    rowCount: 1,
-    yearRange: [2000],
-    sources: [sourceName],
+    rowCount: rows.length,
+    yearRange: [2018, 2018],
+    sources: ['billboard-fixture'],
+    rubricVersion: 'rubric-test',
+    judgmentModel: 'test-model',
     files: [
       {
         name: 'song_analysis.parquet',
         path: `releases/${version}/song_analysis.parquet`,
-        rows: 1,
+        rows: rows.length,
         bytes: parquet.byteLength,
         sha256: digest(parquet),
       },
       {
         name: 'summary.json',
         path: `releases/${version}/summary.json`,
-        rows: 0,
+        rows: 1,
         bytes: summary.byteLength,
         sha256: digest(summary),
       },
@@ -174,7 +137,14 @@ async function candidate(
 
 describe('trusted R2 publisher', () => {
   it('rejects a chart-only Parquet candidate before any R2 call', async () => {
-    const local = await candidate('abstained-1', { allAbstained: true })
+    const local = await candidate('abstained-1', {
+      rows: [
+        flattenAnalysis(
+          syntheticAppearances[0]!,
+          unavailableJudgment('no-source', 'test:no-source'),
+        ),
+      ],
+    })
     const adapter = new MemoryAdapter()
     await expect(publishLocalCandidate({ adapter, ...local })).rejects.toThrow(
       'no classified songs',
@@ -216,9 +186,6 @@ describe('trusted R2 publisher', () => {
       manifest.files[0]?.sha256,
     )
 
-    await expect(publishLocalCandidate({ adapter, ...local })).resolves.toMatchObject({
-      datasetVersion: 'valid-1',
-    })
     const activeBeforeCorruption = adapter.objects.get('published/manifest.json')
     const storedParquet = adapter.objects.get('releases/valid-1/song_analysis.parquet')!
     adapter.objects.set('releases/valid-1/song_analysis.parquet', {
@@ -296,6 +263,7 @@ describe('trusted R2 publisher', () => {
       Buffer.from(adapter.objects.get('published/manifest.json')!.body).toString(),
     )
     expect(current.datasetVersion).toBe('new-active')
+
     const restored = await rollbackPublishedRelease({
       adapter,
       datasetVersion: 'rollback-target',

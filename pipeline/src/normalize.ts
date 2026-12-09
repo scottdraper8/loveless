@@ -42,7 +42,7 @@ function normalizeDisplayText(value: string): string {
   return value.normalize('NFKC').replace(/\s+/g, ' ').trim()
 }
 
-function normalizeIdentityText(value: string): string {
+export function normalizeIdentityText(value: string): string {
   return normalizeDisplayText(value)
     .toLocaleLowerCase('en-US')
     .replace(/[’']/g, '')

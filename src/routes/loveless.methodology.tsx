@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { THEMES, themeLabels } from '~/lib/data'
 import { Route as LovelessRoute } from './loveless'
 
 export const Route = createFileRoute('/loveless/methodology')({
@@ -18,60 +19,66 @@ function Methodology() {
       <h2>Current availability</h2>
       {dataset.status === 'published' ? (
         <p>
-          A release is available for {dataset.yearRange.join('–') || 'an unspecified year range'}.
-          Its chart source is {dataset.source}. The release limitations are listed below.
+          A release is available for {dataset.yearRange.join('–') || 'an unspecified year range'}. Its
+          chart source is {dataset.source}; judgments use rubric {dataset.rubricVersion} and model{' '}
+          {dataset.judgmentModel}. Release limitations are listed at the end of this page.
         </p>
       ) : (
         <p>
-          No analytical dataset is currently published. Charts and song details are unavailable.
-          This does not establish whether lyrics exist for any chart record.
+          No validated dataset is currently published. The dashboard shows nothing rather than
+          unverified numbers. This does not establish whether lyrics exist for any chart record.
         </p>
       )}
 
-      <h2>Chart views and denominators</h2>
+      <h2>Chart bases and denominators</h2>
       <p>
-        The year-end view counts a song once per year, using its best-ranked year-end chart entry.
-        The weekly view counts every chart appearance, so a longer chart run contributes more
-        observations. These views answer different questions and should not be compared as if they
-        counted the same things.
+        The weekly basis counts every chart appearance, so a longer chart run contributes more
+        observations. The annual basis counts a song once per year, using each year's final weekly
+        chart. The chart source does not publish Billboard's official year-end ranking, so the annual
+        basis is a snapshot of the year's last chart and is never described as an official year-end
+        chart. The two bases answer different questions and should not be compared as if they counted
+        the same thing.
       </p>
 
-      <h2>Theme evidence</h2>
+      <h2>How a song is judged</h2>
       <p>
-        If a future release contains analysis, the current baseline looks for selected word patterns
-        and produces theme scores. Those scores are exploratory signals, not human-validated
-        meanings or calibrated probabilities. Records without enough usable evidence are marked as
-        abstained. An unclassified record does not tell us whether lyrics exist; it tells us only
-        that the release did not classify that record.
+        Each distinct song is matched to lyric text from a public lyric source. The matcher accepts a
+        result only when the normalised title and artist agree; anything else is recorded as an
+        ambiguous match and left unjudged. Instrumental tracks, missing text and provider errors are
+        recorded separately so coverage stays visible.
+      </p>
+      <p>
+        A fixed rubric of short, closed questions is then applied to the text by a decision model.
+        The model answers each question independently, and the labels are assembled in code, so a song
+        can carry several themes at once. The themes are: {THEMES.map((t) => themeLabels[t]).join(', ')}.
+      </p>
+      <p>
+        Only matched, non-instrumental songs with a usable answer are labelled <em>judged</em>. Every
+        judged song is stored with the rubric version, the model name, its evidence source, its match
+        quality and the weakest probability among its positive answers. Model answers are
+        per-question estimates and are not calibrated probabilities of the song carrying a theme.
       </p>
 
       <h2>Coverage and uncertainty</h2>
       <p>
-        Theme shares use classified observations as their denominator. Abstained observations are
-        excluded. A coverage view compares classified observations with all chart records in the
-        selected view. Source coverage, incomplete charts, song matching, ambiguous language, and
-        abstentions can affect what is counted. Results describe only the records in a release; they
-        do not explain causes or represent every song people heard.
+        Theme shares use judged observations as their denominator; unjudged records are counted in
+        the coverage view and excluded from shares. Sampling, lyric availability, match quality,
+        ambiguous language and abstentions can all affect what is counted. A percentage near a small
+        denominator is weak evidence, so every table shows the judged count beside the share.
+        Results describe only the released records; they do not explain causes and do not represent
+        every song people heard.
       </p>
 
       {dataset.status === 'published' ? (
         <>
-          <h2>Current release</h2>
+          <h2>Current release limitations</h2>
           <ul>
             {dataset.limitations.map((limitation) => (
               <li key={limitation}>{limitation}</li>
             ))}
           </ul>
         </>
-      ) : (
-        <>
-          <h2>Release status</h2>
-          <p>
-            The current chart ingestion path has no song-text lookup, so it cannot produce
-            relationship-theme results. Full lyrics are not published.
-          </p>
-        </>
-      )}
+      ) : null}
       <p>
         <Link to="/loveless">Back to Loveless</Link>
       </p>

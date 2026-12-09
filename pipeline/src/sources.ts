@@ -185,7 +185,7 @@ export class CommunityJsonSource implements ChartSource {
     }
 
     const weekly = selectedCharts.flatMap((chart) => communityChartRecords(chart, 'weekly-hot-100'))
-    const annual = buildYearEndAppearances(weekly)
+    const annual = buildAnnualSnapshots(weekly)
     return {
       source: this.name,
       retrievedAt: this.now().toISOString(),
@@ -495,7 +495,7 @@ function validateCommunityHistory(
 
 function communityChartRecords(
   chart: ReturnType<typeof communityChartSchema.parse>,
-  chartType: 'weekly-hot-100' | 'year-end-top-100',
+  chartType: 'weekly-hot-100' | 'annual-snapshot',
 ): ChartAppearance[] {
   return chart.data.map((song) =>
     normalizeRecord({
@@ -512,7 +512,12 @@ function communityChartRecords(
   )
 }
 
-export function buildYearEndAppearances(weekly: readonly ChartAppearance[]): ChartAppearance[] {
+/**
+ * Copies each year's final weekly chart into the `annual-snapshot` basis. The
+ * source publishes no official Billboard year-end chart, so this snapshot must
+ * never be labelled or described as one.
+ */
+export function buildAnnualSnapshots(weekly: readonly ChartAppearance[]): ChartAppearance[] {
   const lastChartByYear = new Map<number, string>()
   for (const row of weekly) {
     const existing = lastChartByYear.get(row.year)
@@ -521,7 +526,7 @@ export function buildYearEndAppearances(weekly: readonly ChartAppearance[]): Cha
 
   return weekly
     .filter((row) => lastChartByYear.get(row.year) === row.chartDate)
-    .map((row) => ({ ...row, chartType: 'year-end-top-100' as const }))
+    .map((row) => ({ ...row, chartType: 'annual-snapshot' as const }))
 }
 
 function sourceAgeDays(chartDate: string, now: Date): number {

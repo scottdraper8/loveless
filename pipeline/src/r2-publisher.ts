@@ -219,10 +219,12 @@ async function assertParquetArtifact(path: string, expectedRows: number): Promis
       'chartDate',
       'year',
       'chartType',
-      'themeAttraction',
-      'themeDysfunction',
-      'confidence',
-      'classificationStatus',
+      'judgmentStatus',
+      'matchQuality',
+      'labelAttraction',
+      'labelConflict',
+      'probAttraction',
+      'rubricVersion',
     ]) {
       if (!schema.columnNames().includes(column))
         throw new Error(`Missing Parquet column: ${column}`)
@@ -236,7 +238,7 @@ async function assertParquetArtifact(path: string, expectedRows: number): Promis
       throw new Error(`Parquet row count mismatch: ${rowCount} != ${expectedRows}`)
     }
     const classified = await connection.runAndReadAll(
-      `SELECT COUNT(*) AS classified_count FROM read_parquet('${escapedPath}') WHERE classificationStatus <> 'abstained'`,
+      `SELECT COUNT(*) AS classified_count FROM read_parquet('${escapedPath}') WHERE judgmentStatus = 'classified'`,
     )
     await classified.readAll()
     if (Number(classified.getRowObjectsJS()[0]?.classified_count) === 0) {
