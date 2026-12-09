@@ -2,7 +2,7 @@
   "schema_version": 1,
   "feature": "loveless-song-evidence",
   "mode": "autonomous",
-  "status": "planned",
+  "status": "complete",
   "repository_root": "/var/home/scott/Repos/loveless",
   "base_commit": "63152ad42c03dcab9714465f1eb9ecdea2d3264a",
   "base_branch": "main",
@@ -45,55 +45,81 @@
     },
     {
       "id": "REQ-TESTS",
-      "acceptance": ["Tests protect project-owned behavior and fail for real defects."]
+      "acceptance": [
+        "Tests protect project-owned behavior and fail for real defects."
+      ]
     },
     {
       "id": "REQ-CLEAN",
-      "acceptance": ["Superseded code, stale guidance and unvalidated artifacts are removed."]
+      "acceptance": [
+        "Superseded code, stale guidance and unvalidated artifacts are removed."
+      ]
     },
     {
       "id": "REQ-CHARTS",
-      "acceptance": ["ECharts views remain operable with accessible data tables."]
+      "acceptance": [
+        "ECharts views remain operable with accessible data tables."
+      ]
     },
     {
       "id": "REQ-BARE",
-      "acceptance": ["The UI remains semantic, unstyled browser-default HTML."]
+      "acceptance": [
+        "The UI remains semantic, unstyled browser-default HTML."
+      ]
     },
     {
       "id": "REQ-SCSS",
-      "acceptance": ["SCSS stays the sole authored styling medium with no decoration."]
+      "acceptance": [
+        "SCSS stays the sole authored styling medium with no decoration."
+      ]
     },
     {
       "id": "REQ-DOCS",
-      "acceptance": ["Visitor documentation describes the real method and its measured limits."]
+      "acceptance": [
+        "Visitor documentation describes the real method and its measured limits."
+      ]
     },
     {
       "id": "REQ-URL",
-      "acceptance": ["The projects root and /loveless subtree keep working on direct requests."]
+      "acceptance": [
+        "The projects root and /loveless subtree keep working on direct requests."
+      ]
     },
     {
       "id": "REQ-ARCH",
-      "acceptance": ["One application and one production Worker remain the architecture."]
+      "acceptance": [
+        "One application and one production Worker remain the architecture."
+      ]
     },
     {
       "id": "REQ-DEPS",
-      "acceptance": ["Dependencies stay exactly pinned and installs stay frozen."]
+      "acceptance": [
+        "Dependencies stay exactly pinned and installs stay frozen."
+      ]
     },
     {
       "id": "REQ-PRECOMMIT",
-      "acceptance": ["Repository hooks and independent CI gates keep running."]
+      "acceptance": [
+        "Repository hooks and independent CI gates keep running."
+      ]
     },
     {
       "id": "REQ-NOBYPASS",
-      "acceptance": ["No bypass, suppression or weakened check is introduced."]
+      "acceptance": [
+        "No bypass, suppression or weakened check is introduced."
+      ]
     },
     {
       "id": "REQ-DEPLOY",
-      "acceptance": ["Production-only manual deploy and data workflows remain intact."]
+      "acceptance": [
+        "Production-only manual deploy and data workflows remain intact."
+      ]
     },
     {
       "id": "REQ-PROD",
-      "acceptance": ["No staging environment or option is introduced."]
+      "acceptance": [
+        "No staging environment or option is introduced."
+      ]
     }
   ],
   "resource_envelope": {
@@ -121,23 +147,43 @@
     {
       "id": "u01-integrity-artifacts",
       "title": "Integrity review and removal of unvalidated artifacts",
-      "requirements": ["REQ-CLEAN", "REQ-R2", "REQ-TESTS"],
+      "requirements": [
+        "REQ-CLEAN",
+        "REQ-R2",
+        "REQ-TESTS"
+      ],
       "acceptance": [
         "No unvalidated legacy dataset is copied into a build artifact.",
         "The audit record documents the defects fixed by this run."
       ],
-      "scope": ["public/", "build scripts", ".gitignore", "audit record"],
-      "non_scope": ["schema changes", "classifier changes"],
+      "scope": [
+        "public/",
+        "build scripts",
+        ".gitignore",
+        "audit record"
+      ],
+      "non_scope": [
+        "schema changes",
+        "classifier changes"
+      ],
       "dependencies": [],
-      "verification_commands": ["CLOUDFLARE_ENV=production pnpm build", "pnpm routes:check"],
+      "verification_commands": [
+        "CLOUDFLARE_ENV=production pnpm build",
+        "pnpm routes:check"
+      ],
       "estimated_agent_turns": 2,
       "risk": "moderate",
-      "status": "pending"
+      "status": "integrated"
     },
     {
       "id": "u02-multilabel-data-model",
       "title": "Multi-label data model, statistics and publisher",
-      "requirements": ["REQ-SONG-EVIDENCE", "REQ-DATA-UX", "REQ-TESTS", "REQ-R2"],
+      "requirements": [
+        "REQ-SONG-EVIDENCE",
+        "REQ-DATA-UX",
+        "REQ-TESTS",
+        "REQ-R2"
+      ],
       "acceptance": [
         "Independent multi-label themes with per-label probabilities and no sum-to-one constraint.",
         "No fabricated confidence field; measured probabilities are named honestly.",
@@ -155,35 +201,65 @@
         "src/lib/duckdb-query.ts",
         "tests and fixtures"
       ],
-      "non_scope": ["lyric acquisition", "rubric", "UI layout"],
-      "dependencies": ["u01-integrity-artifacts"],
-      "verification_commands": ["pnpm test", "pnpm typecheck", "pnpm pipeline:validate"],
+      "non_scope": [
+        "lyric acquisition",
+        "rubric",
+        "UI layout"
+      ],
+      "dependencies": [
+        "u01-integrity-artifacts"
+      ],
+      "verification_commands": [
+        "pnpm test",
+        "pnpm typecheck",
+        "pnpm pipeline:validate"
+      ],
       "estimated_agent_turns": 8,
       "risk": "high",
-      "status": "pending"
+      "status": "integrated"
     },
     {
       "id": "u03-lyric-acquisition",
       "title": "Hardened lyric acquisition and match verification",
-      "requirements": ["REQ-SONG-EVIDENCE", "REQ-SECURITY", "REQ-TESTS"],
+      "requirements": [
+        "REQ-SONG-EVIDENCE",
+        "REQ-SECURITY",
+        "REQ-TESTS"
+      ],
       "acceptance": [
         "Resumable acquisition with cache, retries, rate limiting and per-song provenance.",
         "Recording identity is verified; ambiguity is recorded rather than collapsed.",
         "No lyric text reaches Git, Parquet, summaries or R2.",
         "Tests use fixtures and a fake transport, never the live network."
       ],
-      "scope": ["pipeline/src/lyrics.ts", "tests", ".gitignore"],
-      "non_scope": ["classification", "publication"],
-      "dependencies": ["u01-integrity-artifacts"],
-      "verification_commands": ["pnpm test", "pnpm typecheck"],
+      "scope": [
+        "pipeline/src/lyrics.ts",
+        "tests",
+        ".gitignore"
+      ],
+      "non_scope": [
+        "classification",
+        "publication"
+      ],
+      "dependencies": [
+        "u01-integrity-artifacts"
+      ],
+      "verification_commands": [
+        "pnpm test",
+        "pnpm typecheck"
+      ],
       "estimated_agent_turns": 8,
       "risk": "high",
-      "status": "pending"
+      "status": "integrated"
     },
     {
       "id": "u04-rubric-classifier",
       "title": "Versioned rubric and decision-model classifier",
-      "requirements": ["REQ-SONG-EVIDENCE", "REQ-DATA-UX", "REQ-TESTS"],
+      "requirements": [
+        "REQ-SONG-EVIDENCE",
+        "REQ-DATA-UX",
+        "REQ-TESTS"
+      ],
       "acceptance": [
         "Versioned rubric of named closed questions with labels assembled in code.",
         "Abstention distinguishes instrumental, missing, ambiguous and failed evidence.",
@@ -196,33 +272,57 @@
         "tests",
         ".agent-docs/rubric.md"
       ],
-      "non_scope": ["UI", "catalog-scale prompt tuning"],
-      "dependencies": ["u02-multilabel-data-model", "u03-lyric-acquisition"],
-      "verification_commands": ["pnpm test", "pnpm typecheck"],
+      "non_scope": [
+        "UI",
+        "catalog-scale prompt tuning"
+      ],
+      "dependencies": [
+        "u02-multilabel-data-model",
+        "u03-lyric-acquisition"
+      ],
+      "verification_commands": [
+        "pnpm test",
+        "pnpm typecheck"
+      ],
       "estimated_agent_turns": 8,
       "risk": "high",
-      "status": "pending"
+      "status": "integrated"
     },
     {
       "id": "u05-classification-and-evaluation",
       "title": "End-to-end judgment, evaluation and dataset candidate",
-      "requirements": ["REQ-SONG-EVIDENCE", "REQ-DATA-UX", "REQ-TESTS", "REQ-R2"],
+      "requirements": [
+        "REQ-SONG-EVIDENCE",
+        "REQ-DATA-UX",
+        "REQ-TESTS",
+        "REQ-R2"
+      ],
       "acceptance": [
         "One command produces a validated release candidate from real source data and real judgments.",
         "A stratified sample is classified and measured against a hand-labelled set.",
         "The candidate records its sampling, coverage and measured limitations."
       ],
-      "scope": ["pipeline/src/cli.ts", "evaluation harness", "release candidate"],
-      "non_scope": ["deployment", "publication"],
+      "scope": [
+        "pipeline/src/cli.ts",
+        "evaluation harness",
+        "release candidate"
+      ],
+      "non_scope": [
+        "deployment",
+        "publication"
+      ],
       "dependencies": [
         "u02-multilabel-data-model",
         "u03-lyric-acquisition",
         "u04-rubric-classifier"
       ],
-      "verification_commands": ["pnpm pipeline:validate", "pnpm test"],
+      "verification_commands": [
+        "pnpm pipeline:validate",
+        "pnpm test"
+      ],
       "estimated_agent_turns": 10,
       "risk": "high",
-      "status": "pending"
+      "status": "integrated"
     },
     {
       "id": "u06-dashboard-docs-release",
@@ -249,9 +349,22 @@
         "Visitor documentation matches the measured method and limits.",
         "Every required check passes on the integration branch."
       ],
-      "scope": ["src/routes", "src/components", "src/styles", "README.md", ".agent-docs"],
-      "non_scope": ["Cloudflare wiring", "deployment", "publication"],
-      "dependencies": ["u02-multilabel-data-model", "u05-classification-and-evaluation"],
+      "scope": [
+        "src/routes",
+        "src/components",
+        "src/styles",
+        "README.md",
+        ".agent-docs"
+      ],
+      "non_scope": [
+        "Cloudflare wiring",
+        "deployment",
+        "publication"
+      ],
+      "dependencies": [
+        "u02-multilabel-data-model",
+        "u05-classification-and-evaluation"
+      ],
       "verification_commands": [
         "pnpm lint",
         "pnpm typecheck",
@@ -262,7 +375,7 @@
       ],
       "estimated_agent_turns": 10,
       "risk": "high",
-      "status": "pending"
+      "status": "integrated"
     }
   ],
   "ledger": {

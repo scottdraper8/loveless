@@ -19,12 +19,12 @@ as unjudged, so missing evidence never turns into a theme.
 
 ## What a release is
 
-A release is a **rights-owner-asserted** dataset, not a copy of Billboard's
-archive. It covers a stratified sample of the Hot 100: the same number of evenly
-spaced ranks from each song's best position in each year, so every year and every
-part of the chart is represented without omitting deeper chart entries. Sample
-size and limitations are listed in the methodology page for each release.
-Records outside the sample are not published at all.
+A release is a **sample**, not a copy of Billboard's archive. It covers a
+stratified sample of the Hot 100: the same number of evenly spaced ranks from
+each song's best position in each year, so every year and every part of the
+chart is represented without omitting deeper chart entries. Sample size and
+limitations are listed in the methodology page for each release. Records outside
+the sample are not published at all.
 
 Labels come from a fixed rubric of short, closed questions applied to matched
 lyric text by a decision model. Each question is answered independently and the
