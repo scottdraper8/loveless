@@ -77,6 +77,10 @@ export class LyricLibrary {
   private readonly index = new Map<string, LyricEvidence>()
   private readonly texts = new Map<string, string>()
   private networkRequests = 0
+  // Genius lyric pages answer 403 for most requests. Once a page is blocked,
+  // skip both its search and page for the rest of the run instead of spending
+  // two requests per song on an endpoint that will not answer.
+  private geniusPagesBlocked = false
 
   constructor(options: LyricLibraryOptions = {}) {
     this.cacheDir = options.cacheDir ?? DEFAULT_CACHE_DIR
@@ -357,6 +361,16 @@ export class LyricLibrary {
 
   private async tryGenius(song: SongIdentity, fetchedAt: string): Promise<LyricEvidence> {
     const searchUrl = `https://api.genius.com/search?q=${encodeURIComponent(`${song.title} ${song.artist}`)}`
+    if (this.geniusPagesBlocked) {
+      return this.evidence(song, {
+        status: 'not-found',
+        source: 'none',
+        matchQuality: 'none',
+        providerId: null,
+        url: searchUrl,
+        fetchedAt,
+      })
+    }
     const payload = await this.requestJson(searchUrl, {
       Authorization: `Bearer ${this.geniusToken}`,
     })
@@ -408,6 +422,8 @@ export class LyricLibrary {
     try {
       html = await this.requestText(pageUrl)
     } catch (error) {
+      const message = errorMessage(error)
+      if (/HTTP 403/.test(message)) this.geniusPagesBlocked = true
       return this.evidence(song, {
         status: 'error',
         source: 'genius',
@@ -415,7 +431,7 @@ export class LyricLibrary {
         providerId: String(chosen.id ?? ''),
         url: pageUrl,
         fetchedAt,
-        error: `Genius page request failed: ${errorMessage(error)}`,
+        error: `Genius page request failed: ${message}`,
       })
     }
     const text = extractGeniusLyrics(html)

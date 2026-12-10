@@ -153,6 +153,53 @@ describe('lyric acquisition', () => {
     expect(library.getText(song.songId)).toBe('We met in June\nand stayed together')
   })
 
+  it('stops using Genius after the provider blocks its lyric pages', async () => {
+    const requested: string[] = []
+    const fetcher = (async (input: URL | RequestInfo) => {
+      const url = input instanceof Request ? input.url : input.toString()
+      requested.push(url)
+      if (url.startsWith('https://lrclib.net/')) return new Response(null, { status: 404 })
+      if (url.startsWith('https://api.genius.com/search')) {
+        return Response.json({
+          response: {
+            hits: [
+              {
+                result: {
+                  id: 9,
+                  title: 'First Light',
+                  url: 'https://genius.com/first-light-lyrics',
+                  primary_artist: { name: 'The Paper Satellites' },
+                },
+              },
+            ],
+          },
+        })
+      }
+      if (url.startsWith('https://genius.com/')) return new Response('blocked', { status: 403 })
+      if (url.startsWith('https://api.lyrics.ovh/')) {
+        return Response.json({ lyrics: 'Fallback text' })
+      }
+      throw new Error(`Unexpected request: ${url}`)
+    }) as typeof fetch
+
+    const library = await LyricLibrary.open({
+      cacheDir: await cacheDir(),
+      fetcher,
+      geniusToken: 'token',
+      delayMs: 0,
+    })
+    await library.acquire([song])
+    expect(library.getEvidence(song.songId)?.source).toBe('lyrics-ovh')
+
+    requested.length = 0
+    await library.acquire([
+      { songId: 'song-2', title: 'Second Light', artist: 'The Paper Satellites' },
+    ])
+
+    expect(requested.some((url) => url.includes('genius.com'))).toBe(false)
+    expect(library.getEvidence('song-2')?.source).toBe('lyrics-ovh')
+  })
+
   it('resumes from the cache without any network request', async () => {
     const directory = await cacheDir()
     const fetcher = (async () => Response.json(getRecord)) as typeof fetch
