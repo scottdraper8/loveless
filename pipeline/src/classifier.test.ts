@@ -26,7 +26,7 @@ function answers(probabilities: Record<string, number>, overrides: Record<string
     ]),
   )
   return {
-    model: 'subq-snap-1.2',
+    model: 'subq-snap-1.3',
     answers: {
       ...base,
       scope: {

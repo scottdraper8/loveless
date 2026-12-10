@@ -4,7 +4,12 @@
 import { z } from 'zod'
 
 const decisionsEndpoint = 'https://api.subq.ai/v1/systemone'
-export const defaultDecisionModel = 'subq-snap-1.2'
+/**
+ * Pin the current model explicitly. The provider retires older snapshots and
+ * routes their requests to the successor while echoing the requested name, so
+ * a retired ID would silently mislabel every judgment's provenance.
+ */
+export const defaultDecisionModel = 'subq-snap-1.3'
 
 export type NoulQuestion = {
   type: 'noul'
