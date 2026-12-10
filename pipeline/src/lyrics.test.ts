@@ -200,6 +200,18 @@ describe('lyric acquisition', () => {
     expect(library.getEvidence('song-2')?.source).toBe('lyrics-ovh')
   })
 
+  it('records a provider outage instead of aborting the run', async () => {
+    const fetcher = (async () => {
+      throw new Error('network down')
+    }) as typeof fetch
+    const library = await LyricLibrary.open({ cacheDir: await cacheDir(), fetcher, delayMs: 0 })
+
+    const summary = await library.acquire([song])
+
+    expect(summary.counts.error).toBe(1)
+    expect(library.getEvidence(song.songId)?.error).toContain('network down')
+  })
+
   it('resumes from the cache without any network request', async () => {
     const directory = await cacheDir()
     const fetcher = (async () => Response.json(getRecord)) as typeof fetch

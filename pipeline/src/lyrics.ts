@@ -161,7 +161,21 @@ export class LyricLibrary {
         skippedFromCache += 1
         evidence = cached
       } else {
-        evidence = await this.resolve(song)
+        try {
+          evidence = await this.resolve(song)
+        } catch (error) {
+          // A single unreachable provider must not abort a catalog run; the
+          // failure is recorded and retried on the next run.
+          evidence = this.evidence(song, {
+            status: 'error',
+            source: 'none',
+            matchQuality: 'none',
+            providerId: null,
+            url: null,
+            fetchedAt: this.now().toISOString(),
+            error: `Acquisition failed: ${errorMessage(error)}`,
+          })
+        }
         this.index.set(song.songId, evidence)
         const line = `${JSON.stringify(evidence)}\n`
         writeChain = writeChain.then(() => appendFile(this.indexPath, line, 'utf8'))
