@@ -95,19 +95,6 @@ export function buildSummaryQuery(filters: DatasetFilters, file = datasetFile): 
   `
 }
 
-export function buildCoverageQuery(filters: DatasetFilters, file = datasetFile): string {
-  return `
-    SELECT
-      year,
-      COUNT(*) AS total,
-      SUM(CASE WHEN judgmentStatus = 'classified' THEN 1 ELSE 0 END) AS classified
-    FROM ${fileReference(file)}
-    WHERE ${whereClause(filters)}
-    GROUP BY year
-    ORDER BY year ASC
-  `
-}
-
 function whereClause(filters: DatasetFilters): string {
   const parts = [`chartType = '${escapeSql(filters.chartType)}'`]
   if (filters.genre !== 'all') parts.push(`genre = '${escapeSql(filters.genre)}'`)

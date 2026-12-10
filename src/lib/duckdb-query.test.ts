@@ -9,7 +9,6 @@ import { flattenAnalysis, type SongAnalysis, unavailableJudgment } from '../../p
 import { judgment } from '../../pipeline/src/fixtures'
 import {
   buildAggregateQuery,
-  buildCoverageQuery,
   buildGenreQuery,
   buildRowsQuery,
   buildSongQuery,
@@ -78,7 +77,7 @@ describe('DuckDB dashboard queries', () => {
     ).toThrow('Unknown theme filter')
   })
 
-  it('runs the multi-label aggregate, coverage, rows and song queries against Parquet', async () => {
+  it('runs the multi-label aggregate, rows and song queries against Parquet', async () => {
     const directory = await mkdtemp(join(process.cwd(), '.duckdb-query-test-'))
     temporaryDirectories.push(directory)
     const jsonPath = join(directory, 'rows.json')
@@ -113,12 +112,6 @@ describe('DuckDB dashboard queries', () => {
       expect(weekly.getRowObjectsJS()).toEqual([
         expect.objectContaining({ classified: 2n, total: 2n, prevalenceAttraction: 1 }),
       ])
-
-      const coverage = await connection.runAndReadAll(
-        buildCoverageQuery({ chartType: 'annual-snapshot', genre: 'all' }, parquetPath),
-      )
-      await coverage.readAll()
-      expect(coverage.getRowObjectsJS()).toEqual([{ year: 2020n, total: 3n, classified: 2n }])
 
       const genres = await connection.runAndReadAll(
         buildGenreQuery({ chartType: 'annual-snapshot', genre: 'all' }, parquetPath),

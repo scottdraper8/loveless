@@ -8,13 +8,21 @@ import { EChart } from './EChart'
 
 interface CoverageChartProps {
   aggregates: ThemeAggregate[]
-  totalByYear: Map<number, { total: number; classified: number }>
 }
 
-export function CoverageChart({ aggregates, totalByYear }: Readonly<CoverageChartProps>) {
-  const years = [...totalByYear.keys()].sort((left, right) => left - right)
-  const classifiedByYear = new Map(aggregates.map((row) => [row.year, row.classified]))
-  const totalFor = (year: number) => totalByYear.get(year)?.total ?? classifiedByYear.get(year) ?? 0
+/**
+ * The aggregate query already returns the judged count and the total record
+ * count for each year, so coverage needs no second query and cannot disagree
+ * with the prevalence chart it sits beside.
+ */
+export function CoverageChart({ aggregates }: Readonly<CoverageChartProps>) {
+  const rows = useMemo(
+    () => [...aggregates].sort((left, right) => left.year - right.year),
+    [aggregates],
+  )
+  const years = rows.map((row) => row.year)
+  const judged = rows.map((row) => row.classified)
+  const unjudged = rows.map((row) => Math.max(0, row.total - row.classified))
 
   const option: EChartsOption = useMemo(
     () => ({
@@ -44,18 +52,18 @@ export function CoverageChart({ aggregates, totalByYear }: Readonly<CoverageChar
           name: 'Judged',
           type: 'bar',
           stack: 'coverage',
-          data: years.map((year) => classifiedByYear.get(year) ?? 0),
+          data: judged,
         },
         {
           name: 'Not judged (no source, ambiguous, instrumental, error)',
           type: 'bar',
           stack: 'coverage',
-          data: years.map((year) => totalFor(year) - (classifiedByYear.get(year) ?? 0)),
+          data: unjudged,
           itemStyle: { opacity: 0.3 },
         },
       ],
     }),
-    [aggregates, totalByYear],
+    [judged, unjudged, years],
   )
 
   return (
@@ -77,18 +85,14 @@ export function CoverageChart({ aggregates, totalByYear }: Readonly<CoverageChar
             </tr>
           </thead>
           <tbody>
-            {years.map((year) => {
-              const classified = classifiedByYear.get(year) ?? 0
-              const total = totalFor(year)
-              return (
-                <tr key={year}>
-                  <th scope="row">{year}</th>
-                  <td>{classified}</td>
-                  <td>{Math.max(0, total - classified)}</td>
-                  <td>{total}</td>
-                </tr>
-              )
-            })}
+            {rows.map((row, index) => (
+              <tr key={row.year}>
+                <th scope="row">{row.year}</th>
+                <td>{row.classified}</td>
+                <td>{unjudged[index]}</td>
+                <td>{row.total}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </details>

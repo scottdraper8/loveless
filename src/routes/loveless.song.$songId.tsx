@@ -3,7 +3,13 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { activeThemes, probabilityFor, type SongRow, themeLabels } from '~/lib/data'
+import {
+  activeThemes,
+  type JudgmentStatus,
+  probabilityFor,
+  type SongRow,
+  themeLabels,
+} from '~/lib/data'
 import { getSongDataset } from '~/lib/duckdb'
 import { Route as LovelessRoute } from './loveless'
 
@@ -11,6 +17,13 @@ export const Route = createFileRoute('/loveless/song/$songId')({
   component: SongDetail,
   head: () => ({ meta: [{ title: 'Song evidence' }] }),
 })
+
+const unjudgedReasons: Record<Exclude<JudgmentStatus, 'classified'>, string> = {
+  'no-source': 'no lyric source matched this song',
+  'ambiguous-match': 'the lyric match was ambiguous, so it was not judged',
+  instrumental: 'the track is instrumental',
+  error: 'the lyric source failed',
+}
 
 function SongDetail() {
   const dataset = LovelessRoute.useLoaderData()
@@ -69,7 +82,11 @@ function SongDetail() {
             .
           </p>
           <h2>Judgment</h2>
-          <p>{row.judgmentStatus === 'classified' ? 'Judged' : 'Not judged'}</p>
+          <p>
+            {row.judgmentStatus === 'classified'
+              ? 'Judged'
+              : `Not judged — ${unjudgedReasons[row.judgmentStatus]}.`}
+          </p>
           {row.judgmentStatus === 'classified' && (
             <table>
               <caption>Themes and the model's per-question probability</caption>
@@ -102,8 +119,7 @@ function SongDetail() {
           </ul>
           <p>
             The probability is the model's own per-question estimate. It is not a calibrated
-            probability that the song carries the theme, and the title is not shown because lyric
-            text is not published.
+            probability that the song carries the theme. Lyric text is never published.
           </p>
         </>
       )}

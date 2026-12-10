@@ -39,9 +39,6 @@ function Dashboard() {
     value: DatasetSnapshot
   } | null>(null)
   const [songRowsState, setSongRowsState] = useState<{ key: string; value: SongRow[] } | null>(null)
-  const [coverage, setCoverage] = useState<Map<number, { total: number; classified: number }>>(
-    new Map(),
-  )
   const [errorState, setErrorState] = useState<{ key: string; value: string } | null>(null)
   const [loading, setLoading] = useState(false)
   const requestId = useRef(0)
@@ -68,14 +65,10 @@ function Dashboard() {
       try {
         const db = await getSongDataset(dataset.assetPath)
         if (includeCharts) {
-          const [result, coverageRows] = await Promise.all([
-            db.query(filters),
-            db.queryCoverage(filters),
-          ])
+          const result = await db.query(filters)
           if (request === requestId.current) {
             setSnapshotState({ key: filterKey, value: result })
             setSongRowsState({ key: filterKey, value: result.rows })
-            setCoverage(coverageRows)
           }
         } else {
           const rows = await db.queryRows(filters)
@@ -99,10 +92,11 @@ function Dashboard() {
     requestId.current += 1
     setSnapshotState(null)
     setSongRowsState(null)
-    setCoverage(new Map())
     setErrorState(null)
     if (genre !== 'all' || theme || search.year) {
-      void loadDetail({ chartType, genre, theme, yearMin: search.year, yearMax: search.year })
+      // A filtered view replaces the summary aggregates, so it must load the
+      // full snapshot rather than song rows alone.
+      void loadDetail({ chartType, genre, theme, yearMin: search.year, yearMax: search.year }, true)
     }
   }, [chartType, genre, theme, search.year, loadDetail])
 
@@ -162,22 +156,28 @@ function Dashboard() {
             ))}
           </select>
         </label>{' '}
-        <label>
-          Genre{' '}
-          <select
-            value={genre}
-            onChange={(event) =>
-              setFilters({ genre: event.target.value === 'all' ? undefined : event.target.value })
-            }
-          >
-            <option value="all">All genres</option>
-            {genres.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
-        </label>{' '}
+        {genres.length > 1 && (
+          <>
+            <label>
+              Genre{' '}
+              <select
+                value={genre}
+                onChange={(event) =>
+                  setFilters({
+                    genre: event.target.value === 'all' ? undefined : event.target.value,
+                  })
+                }
+              >
+                <option value="all">All genres</option>
+                {genres.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>{' '}
+          </>
+        )}
         <label>
           Theme{' '}
           <select
@@ -260,14 +260,11 @@ function Dashboard() {
           </section>
           <section aria-labelledby="coverage">
             <h2 id="coverage">Evidence coverage</h2>
-            {snapshot ? (
-              <CoverageChart aggregates={aggregates} totalByYear={coverage} />
-            ) : (
-              <p>
-                Filter by genre or theme to compare judged records with all chart records for each
-                year.
-              </p>
-            )}
+            <p>
+              Judged and unjudged chart records for each year in the current view, including records
+              without usable lyric evidence.
+            </p>
+            <CoverageChart aggregates={aggregates} />
           </section>
           <section aria-labelledby="decades">
             <h2 id="decades">Theme prevalence by decade</h2>

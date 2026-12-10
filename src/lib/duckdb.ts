@@ -17,7 +17,6 @@ import { createDatasetLoader } from './dataset-loader'
 import { duckDbBundle } from './duckdb-assets'
 import {
   buildAggregateQuery,
-  buildCoverageQuery,
   buildGenreQuery,
   buildRowsQuery,
   buildSongQuery,
@@ -27,8 +26,6 @@ import {
 } from './duckdb-query'
 
 export type { DatasetFilters } from './duckdb-query'
-
-export type CoverageRow = { year: number; total: number; classified: number }
 
 export class SongDataset {
   private constructor(
@@ -83,20 +80,6 @@ export class SongDataset {
     const table = await this.connection.query(buildSongQuery(songId))
     const row = table.toArray()[0]
     return row ? toSongRow(row as Record<string, unknown>) : null
-  }
-
-  async queryCoverage(filters: DatasetFilters): Promise<Map<number, CoverageRow>> {
-    const table = await this.connection.query(buildCoverageQuery(filters))
-    const result = new Map<number, CoverageRow>()
-    for (const row of table.toArray()) {
-      const value = row as Record<string, unknown>
-      result.set(Number(value.year), {
-        year: Number(value.year),
-        total: Number(value.total),
-        classified: Number(value.classified),
-      })
-    }
-    return result
   }
 
   async close(): Promise<void> {
