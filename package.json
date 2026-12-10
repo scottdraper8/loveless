@@ -24,6 +24,8 @@
     "pipeline:classify": "tsx pipeline/src/cli.ts classify",
     "pipeline:build-dataset": "tsx pipeline/src/cli.ts build-dataset",
     "pipeline:evaluate": "tsx pipeline/src/cli.ts evaluate",
+    "pipeline:export-review": "tsx pipeline/src/cli.ts export-review",
+    "pipeline:import-labels": "tsx pipeline/src/cli.ts import-labels",
     "pipeline:export-judgments": "tsx pipeline/src/cli.ts export-judgments",
     "pipeline:ensure-local": "tsx pipeline/src/cli.ts ensure-local",
     "pipeline:local-assets": "tsx pipeline/src/cli.ts prepare-local-assets",

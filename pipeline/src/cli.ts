@@ -21,6 +21,7 @@ import {
 } from './publish'
 import { assertQuality } from './quality'
 import { readRepoReleaseInputs, writeRepoReleaseInputs } from './release-inputs'
+import { buildReviewSheet, parseReviewSheet } from './review'
 import { labelThreshold, rubricVersion } from './rubric'
 import { type SongSample, stratifiedSample } from './sample'
 import { CommunityJsonSource } from './sources'
@@ -31,6 +32,7 @@ loadLocalEnv()
 const dataRoot = resolve('.cache/loveless-data')
 const samplePath = join(dataRoot, 'sample.json')
 const labeledPath = join(dataRoot, 'labels.jsonl')
+const reviewPath = join(dataRoot, 'review.csv')
 
 type SampleDocument = {
   generatedAt: string
@@ -120,8 +122,12 @@ async function acquireLyrics(): Promise<void> {
   const document = await loadSample()
   const max = numberFlag('--max', document.songs.length)
   const selected = document.songs.slice(0, max)
+  const concurrency = Math.max(1, Math.floor(numberFlag('--concurrency', 4)))
+  const delayMs = numberFlag('--delay', 220)
   const library = await LyricLibrary.open({
     geniusToken: process.env.GENIUS_ACCESS_TOKEN,
+    concurrency,
+    delayMs,
     onProgress: ({ done, total, status }) => {
       if (done % 50 === 0 || done === total) console.log(`${done}/${total} ${status}`)
     },
@@ -225,6 +231,8 @@ async function buildDataset(): Promise<void> {
   const repoJudgments = repoInputs?.judgments ?? null
   const ids = new Set(songs.map((song) => song.songId))
   const snapshot = await source().fetchHistory(cutoff)
+  const catalogSongs = new Set(snapshot.records.map((record) => record.songId)).size
+  const coversCatalog = songs.length >= catalogSongs
   const records = snapshot.records.filter((record) => ids.has(record.songId))
   if (records.length === 0) throw new Error('The sample matched no chart records')
 
@@ -257,9 +265,11 @@ async function buildDataset(): Promise<void> {
     judgmentModel: models.join(', ') || 'none',
     sourceMetadata: snapshot.responses,
     limitations: [
-      `Sample of ${songs.length} distinct songs, evenly spread by best chart rank within each year, covering ${years.length} years (${first}–${last}). It is not the full Hot 100 catalog.`,
+      coversCatalog
+        ? `Includes all ${catalogSongs} distinct songs in the source's Hot 100 history, covering ${years.length} years (${first}–${last}); no charting song is omitted.`
+        : `Sample of ${songs.length} distinct songs, evenly spread by best chart rank within each year, covering ${years.length} years (${first}–${last}). It is not the full Hot 100 catalog.`,
       "The annual basis is each year's final weekly chart. The source publishes no official Billboard year-end chart, so this is not one.",
-      `${judged.filter((judgment) => judgment.status === 'classified').length} of ${songs.length} sampled songs were judged; every other sampled song carries an explicit unjudged status.`,
+      `${judged.filter((judgment) => judgment.status === 'classified').length} of ${songs.length} ${coversCatalog ? 'released' : 'sampled'} songs were judged; every other ${coversCatalog ? 'released' : 'sampled'} song carries an explicit unjudged status.`,
       `Labels come from rubric ${rubricVersion} applied by ${models.join(', ') || 'no model'}; themes are independent and do not sum to one.`,
       'Model probabilities are per-question estimates, not calibrated song-level probabilities.',
       'Lyric evidence is matched by normalised title and artist. Ambiguous or missing matches are recorded as unjudged rather than guessed.',
@@ -337,6 +347,35 @@ async function evaluate(): Promise<void> {
       null,
       2,
     ),
+  )
+}
+
+async function exportReview(): Promise<void> {
+  const size = Math.floor(numberFlag('--size', 200))
+  const document = await loadSample()
+  const judgments = new Map<string, SongJudgment>()
+  for (const song of document.songs) {
+    const judgment = await readJudgment(song.songId)
+    if (judgment) judgments.set(song.songId, judgment)
+  }
+  const sheet = buildReviewSheet({ songs: document.songs, judgments, size })
+  await writeFile(reviewPath, sheet, 'utf8')
+  const rows = sheet.trim().split('\n').length - 1
+  console.log(
+    `Wrote ${rows} songs to ${reviewPath}. Read each song's lyrics in .cache/song-analysis/lyrics, ` +
+      'set reviewed to 1 and answer every theme with 1 or 0, then run pnpm pipeline:import-labels.',
+  )
+}
+
+async function importLabels(): Promise<void> {
+  const labeled = parseReviewSheet(await readFile(reviewPath, 'utf8'))
+  await writeFile(
+    labeledPath,
+    `${labeled.map((entry) => JSON.stringify(entry)).join('\n')}\n`,
+    'utf8',
+  )
+  console.log(
+    `Imported ${labeled.length} labelled songs into ${labeledPath}. Run pnpm pipeline:evaluate.`,
   )
 }
 
@@ -490,6 +529,8 @@ else if (command === 'classify') await classifySongs()
 else if (command === 'build-dataset') await buildDataset()
 else if (command === 'export-judgments') await exportJudgments()
 else if (command === 'evaluate') await evaluate()
+else if (command === 'export-review') await exportReview()
+else if (command === 'import-labels') await importLabels()
 else if (command === 'ensure-local') await ensureLocal()
 else if (command === 'validate') await validate()
 else if (command === 'inspect') await inspect()

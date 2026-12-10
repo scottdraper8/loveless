@@ -19,12 +19,13 @@ as unjudged, so missing evidence never turns into a theme.
 
 ## What a release is
 
-A release is a **sample**, not a copy of Billboard's archive. It covers a
-stratified sample of the Hot 100: the same number of evenly spaced ranks from
-each song's best position in each year, so every year and every part of the
-chart is represented without omitting deeper chart entries. Sample size and
-limitations are listed in the methodology page for each release. Records outside
-the sample are not published at all.
+A release covers either every song in the source's Hot 100 history or a
+**stratified sample** of it. A sample takes the same number of evenly spaced
+ranks from each song's best position in each year, so every year and every part
+of the chart is represented without omitting deeper chart entries. The
+limitations listed in the methodology page for each release state which case
+applies and how many songs it contains. Records outside a sample are not
+published at all.
 
 Labels come from a fixed rubric of short, closed questions applied to matched
 lyric text by a decision model. Each question is answered independently and the
@@ -74,6 +75,23 @@ Lyric text stays in the ignored `.cache` directory. Committed judgments contain
 labels, probabilities, statuses and a hashed provenance fingerprint, never lyric
 text, which lets CI rebuild and validate the same release without network access
 to lyric providers.
+
+## Measuring label accuracy
+
+Accuracy is unmeasured until people label a sample. The review sheet is blind:
+it identifies each song and nothing else, never the model's labels, so the
+reviewer is not anchored on the classifier being scored.
+
+```sh
+pnpm pipeline:export-review --size 200   # writes .cache/loveless-data/review.csv
+# read .cache/song-analysis/lyrics/<songId>.txt for each row
+# set reviewed to 1 and answer every theme with 1 or 0
+pnpm pipeline:import-labels              # writes .cache/loveless-data/labels.jsonl
+pnpm pipeline:evaluate                   # per-theme precision, recall and support
+```
+
+Rows left blank are skipped; a row marked reviewed must answer every theme.
+Compare at least two independent reviewers before trusting a label.
 
 ## License and notices
 
