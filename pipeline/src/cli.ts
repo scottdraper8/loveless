@@ -36,6 +36,7 @@ type SampleDocument = {
   generatedAt: string
   throughDate: string
   perYear: number
+  passes: number
   years: number[]
   songs: SongSample[]
 }
@@ -80,22 +81,38 @@ async function loadSample(): Promise<SampleDocument> {
 
 async function selectSample(): Promise<void> {
   const perYear = numberFlag('--per-year', 8)
+  const passes = Math.max(1, Math.floor(numberFlag('--passes', 1)))
   const cutoff = throughDate()
   const snapshot = await source().fetchHistory(cutoff)
-  const songs = stratifiedSample(snapshot.records, perYear)
+  const bySong = new Map<string, SongSample>()
+  for (let pass = 0; pass < passes; pass += 1) {
+    for (const song of stratifiedSample(snapshot.records, perYear, undefined, pass)) {
+      bySong.set(song.songId, song)
+    }
+  }
+  // Later passes interleave with the first, so the sample stays evenly spread
+  // and a previously judged song is never dropped by growing the sample.
+  const songs = [...bySong.values()].sort(
+    (left, right) =>
+      left.year - right.year ||
+      left.bestRank - right.bestRank ||
+      left.songId.localeCompare(right.songId),
+  )
   const years = [...new Set(songs.map((song) => song.year))].sort((left, right) => left - right)
   await mkdir(dataRoot, { recursive: true })
   const document: SampleDocument = {
     generatedAt: new Date().toISOString(),
     throughDate: cutoff,
     perYear,
+    passes,
     years,
     songs,
   }
   await writeFile(samplePath, `${JSON.stringify(document, null, 2)}\n`, 'utf8')
   console.log(
     `Selected ${songs.length} songs across ${years.length} years (${years[0]}–${years.at(-1)}) ` +
-      `from ${snapshot.selectedChartCount} weekly charts.`,
+      `from ${snapshot.selectedChartCount} weekly charts using ${passes} stratified ` +
+      `pass${passes === 1 ? '' : 'es'} of up to ${perYear} songs per year.`,
   )
 }
 
