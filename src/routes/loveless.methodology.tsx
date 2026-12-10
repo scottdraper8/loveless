@@ -32,12 +32,13 @@ function Methodology() {
 
       <h2>What a release contains</h2>
       <p>
-        A release is a sample, not the full Hot 100 archive. Songs are drawn by taking the same
-        number of evenly spaced ranks from the best rank each song reached in each year, so every
-        year and every part of the chart is represented without favouring hits. The sample size and
-        its limitations are listed with each release, and chart records for songs outside the sample
-        are not included at all. A yearly percentage therefore rests on the sampled songs judged for
-        that year, not on every song that charted.
+        A release covers either every song in the source's Hot 100 history or a stratified sample of
+        it. A sample takes the same number of evenly spaced ranks from the best rank each song
+        reached in each year, so every year and every part of the chart is represented without
+        favouring hits. The limitations listed with each release state which case applies and how
+        many songs it contains; chart records for songs outside a sample are not included at all. A
+        yearly percentage therefore rests on the released songs judged for that year, which may be a
+        sample rather than every song that charted.
       </p>
 
       <h2>Chart bases and denominators</h2>
