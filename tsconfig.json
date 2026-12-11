@@ -14,9 +14,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "ignoreDeprecations": "6.0",
     "jsx": "react-jsx",
-    "baseUrl": ".",
     "paths": { "~/*": ["./src/*"] }
   },
   "include": ["src", "pipeline", "vite.config.ts", "vitest.config.ts", "worker-configuration.d.ts"]
