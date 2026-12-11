@@ -6,46 +6,64 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { classifyLyrics, flattenAnalysis } from './domain'
-import { syntheticAppearances } from './fixtures'
+import { flattenAnalysis, type SongAnalysis, unavailableJudgment } from './domain'
+import { judgment, syntheticAppearances, syntheticJudgments } from './fixtures'
 import {
   assertNoReleaseArtifactsWithoutManifest,
-  buildSummaryAsset,
-  manifestFilePath,
   publishDataset,
-  readSummary,
   verifyManifestFiles,
 } from './publish'
-import { assertSourceRights } from './rights'
 
-const rows = syntheticAppearances.map((appearance) =>
-  flattenAnalysis(appearance, classifyLyrics('we choose each other and stay together forever')),
+const releaseOptions = {
+  rubricVersion: 'rubric-test',
+  judgmentModel: 'test-model',
+}
+
+const rows: SongAnalysis[] = syntheticAppearances.map((appearance) =>
+  flattenAnalysis(appearance, syntheticJudgments[appearance.songId]!),
 )
 
-describe('published summary asset', () => {
-  it('preserves the annual song and weekly exposure estimands', async () => {
-    const summary = buildSummaryAsset(rows, 'dataset-test', '2024-01-08T00:00:00.000Z')
+describe('multi-label summary asset', () => {
+  it('preserves both chart bases and independent label prevalence', async () => {
+    const temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-summary-'))
+    try {
+      const outputDirectory = join(temporaryRoot, 'release-root')
+      const manifest = await publishDataset(rows, {
+        ...releaseOptions,
+        outputDirectory,
+        datasetVersion: 'summary-test',
+      })
+      const summary = JSON.parse(
+        await readFile(
+          join(outputDirectory, `releases/${manifest.datasetVersion}/summary.json`),
+          'utf8',
+        ),
+      )
 
-    expect(summary.datasetVersion).toBe('dataset-test')
-    expect(summary.chartTypes['year-end-top-100'].summary).toMatchObject({
-      rowCount: 4,
-      yearCount: 2,
-    })
-    expect(summary.chartTypes['year-end-top-100'].aggregates).toEqual([
-      expect.objectContaining({ year: 2018, denominator: 2 }),
-      expect.objectContaining({ year: 2019, denominator: 2 }),
-    ])
-    expect(summary.chartTypes['weekly-hot-100'].summary).toMatchObject({
-      rowCount: 2,
-      yearCount: 1,
-    })
-    expect(summary.chartTypes['weekly-hot-100'].aggregates[0]).toEqual(
-      expect.objectContaining({ year: 2019, denominator: 2 }),
-    )
+      expect(summary.schemaVersion).toBe(2)
+      expect(summary.chartTypes['annual-snapshot'].summary.rowCount).toBe(4)
+      expect(summary.chartTypes['weekly-hot-100'].summary.rowCount).toBe(2)
+      expect(summary.chartTypes['annual-snapshot'].aggregates).toEqual([
+        expect.objectContaining({
+          year: 2018,
+          classified: 2,
+          total: 2,
+          prevalence: expect.objectContaining({ attraction: 0.5, commitment: 0.5 }),
+        }),
+        expect.objectContaining({ year: 2019, classified: 2, total: 2 }),
+      ])
+      expect(summary.chartTypes['weekly-hot-100'].aggregates).toEqual([
+        expect.objectContaining({ year: 2019, classified: 2, total: 2 }),
+      ])
+      expect(manifest.rubricVersion).toBe('rubric-test')
+      expect(manifest.judgmentModel).toBe('test-model')
+    } finally {
+      await rm(temporaryRoot, { recursive: true, force: true })
+    }
   })
 })
 
-describe('rights-gated dataset publication', () => {
+describe('dataset publication', () => {
   let temporaryRoot: string
 
   afterEach(async () => {
@@ -56,10 +74,19 @@ describe('rights-gated dataset publication', () => {
     temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-no-analysis-'))
     const outputDirectory = join(temporaryRoot, 'release-root')
     const abstained = syntheticAppearances.map((appearance) =>
-      flattenAnalysis(appearance, classifyLyrics('')),
+      flattenAnalysis(appearance, unavailableJudgment('no-source', 'test:no-source')),
     )
-    await expect(publishDataset(abstained, { outputDirectory })).rejects.toThrow(
+    await expect(publishDataset(abstained, { ...releaseOptions, outputDirectory })).rejects.toThrow(
       'no classified songs',
+    )
+    await expect(access(outputDirectory)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('rejects an empty dataset', async () => {
+    temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-empty-'))
+    const outputDirectory = join(temporaryRoot, 'release-root')
+    await expect(publishDataset([], { ...releaseOptions, outputDirectory })).rejects.toThrow(
+      'Cannot publish an empty dataset',
     )
     await expect(access(outputDirectory)).rejects.toMatchObject({ code: 'ENOENT' })
   })
@@ -76,82 +103,28 @@ describe('rights-gated dataset publication', () => {
     )
   })
 
-  it('rejects an empty source list before attempting any rights lookup', async () => {
-    await expect(assertSourceRights([], [])).rejects.toThrow('at least one source must be named')
-  })
-
-  it('leaves the active manifest and output tree untouched when source rights are denied', async () => {
-    temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-rights-denied-'))
+  it('rejects an unsafe dataset version before writing', async () => {
+    temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-version-'))
     const outputDirectory = join(temporaryRoot, 'release-root')
-    const rightsRecordPath = join(temporaryRoot, 'rights.json')
-    await writeFile(
-      rightsRecordPath,
-      JSON.stringify({
-        schemaVersion: 1,
-        sources: [{ name: 'billboard-fixture', status: 'denied', permittedUses: [] }],
-      }),
-    )
-
     await expect(
-      publishDataset(rows, { outputDirectory, rightsRecordPath, datasetVersion: 'denied' }),
-    ).rejects.toThrow('rights for source "billboard-fixture" are not documented')
-    await expect(readFile(join(outputDirectory, 'manifest.json'), 'utf8')).rejects.toMatchObject({
-      code: 'ENOENT',
-    })
-    await expect(access(outputDirectory)).rejects.toMatchObject({ code: 'ENOENT' })
-  })
-
-  it('publishes a complete checksummed version to an isolated directory when rights are explicit', async () => {
-    temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-publish-valid-'))
-    const outputDirectory = join(temporaryRoot, 'release-root')
-    const rightsRecordPath = join(temporaryRoot, 'rights.json')
-    await writeFile(
-      rightsRecordPath,
-      JSON.stringify({
-        schemaVersion: 1,
-        sources: [
-          {
-            name: 'billboard-fixture',
-            status: 'permitted',
-            evidenceUrl: 'https://example.test/test-only-rights-record',
-            reviewedAt: '2026-01-01T00:00:00.000Z',
-            permittedUses: ['acquire', 'transform', 'analyze', 'public-distribution'],
-          },
-        ],
-      }),
-    )
-
-    await expect(
-      publishDataset(rows, { outputDirectory, rightsRecordPath, datasetVersion: '../outside' }),
+      publishDataset(rows, { ...releaseOptions, outputDirectory, datasetVersion: '../outside' }),
     ).rejects.toThrow('safe single path segment')
     await expect(access(outputDirectory)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
 
+  it('publishes a complete checksummed version to an isolated directory', async () => {
+    temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-publish-valid-'))
+    const outputDirectory = join(temporaryRoot, 'release-root')
     const manifest = await publishDataset(rows, {
+      ...releaseOptions,
       outputDirectory,
-      rightsRecordPath,
       datasetVersion: 'synthetic-test-release',
     })
-    const summaryPath = join(
-      outputDirectory,
-      manifest.files.find((file) => file.name === 'summary.json')!.path,
-    )
-    const validSummary = await readFile(summaryPath, 'utf8')
-    const manifestPath = join(outputDirectory, 'manifest.json')
-    const validManifest = JSON.parse(await readFile(manifestPath, 'utf8')) as typeof manifest
-    validManifest.files.find((file) => file.name === 'summary.json')!.path =
-      '../outside/summary.json'
-    expect(() => manifestFilePath(validManifest, 'summary.json', outputDirectory)).toThrow(
-      'Manifest file path escapes the release directory',
-    )
-    await writeFile(manifestPath, JSON.stringify(validManifest))
-    await expect(readSummary(outputDirectory)).rejects.toThrow()
-    await writeFile(manifestPath, JSON.stringify(manifest))
 
     expect(manifest.rowCount).toBe(rows.length)
     await verifyManifestFiles(manifest, outputDirectory)
     for (const file of manifest.files) {
-      const path = join(outputDirectory, file.path)
-      const content = await readFile(path)
+      const content = await readFile(join(outputDirectory, file.path))
       expect(file.bytes).toBe(content.byteLength)
       expect(file.sha256).toBe(createHash('sha256').update(content).digest('hex'))
     }
@@ -163,30 +136,14 @@ describe('rights-gated dataset publication', () => {
   it('creates a new immutable release for repeated identical rows', async () => {
     temporaryRoot = await mkdtemp(join(tmpdir(), 'loveless-repeated-refresh-'))
     const outputDirectory = join(temporaryRoot, 'release-root')
-    const rightsRecordPath = join(temporaryRoot, 'rights.json')
-    await writeFile(
-      rightsRecordPath,
-      JSON.stringify({
-        schemaVersion: 1,
-        sources: [
-          {
-            name: 'billboard-fixture',
-            status: 'permitted',
-            evidenceUrl: 'https://example.test/repeated-refresh-rights',
-            reviewedAt: '2026-01-01T00:00:00.000Z',
-            permittedUses: ['acquire', 'transform', 'analyze', 'public-distribution'],
-          },
-        ],
-      }),
-    )
 
-    const first = await publishDataset(rows, { outputDirectory, rightsRecordPath })
+    const first = await publishDataset(rows, { ...releaseOptions, outputDirectory })
     const firstParquetPath = join(
       outputDirectory,
       first.files.find((file) => file.name === 'song_analysis.parquet')!.path,
     )
     const firstParquet = await readFile(firstParquetPath)
-    const second = await publishDataset(rows, { outputDirectory, rightsRecordPath })
+    const second = await publishDataset(rows, { ...releaseOptions, outputDirectory })
 
     expect(second.datasetVersion).not.toBe(first.datasetVersion)
     expect(await readFile(firstParquetPath)).toEqual(firstParquet)
@@ -205,30 +162,26 @@ describe('rights-gated dataset publication', () => {
     const prior = '{"datasetVersion":"known-good"}\n'
     await writeFile(activeManifest, prior)
     await mkdir(join(outputDirectory, 'releases', 'occupied-version'), { recursive: true })
-    const rightsRecordPath = join(temporaryRoot, 'rights.json')
-    await writeFile(
-      rightsRecordPath,
-      JSON.stringify({
-        schemaVersion: 1,
-        sources: [
-          {
-            name: 'billboard-fixture',
-            status: 'permitted',
-            evidenceUrl: 'https://example.test/rights-record',
-            reviewedAt: '2026-01-01T00:00:00.000Z',
-            permittedUses: ['acquire', 'transform', 'analyze', 'public-distribution'],
-          },
-        ],
-      }),
-    )
 
     await expect(
       publishDataset(rows, {
+        ...releaseOptions,
         outputDirectory,
-        rightsRecordPath,
         datasetVersion: 'occupied-version',
       }),
     ).rejects.toThrow('Dataset version already exists: occupied-version')
     expect(await readFile(activeManifest, 'utf8')).toBe(prior)
+  })
+
+  it('keeps two labels from the same song in one row', () => {
+    const row = flattenAnalysis(
+      syntheticAppearances[0]!,
+      judgment({ attraction: 0.9, affection: 0.8 }),
+    )
+    expect([row.labelAttraction, row.labelAffection, row.labelConflict]).toEqual([
+      true,
+      true,
+      false,
+    ])
   })
 })

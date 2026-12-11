@@ -2,14 +2,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { AsyncDuckDB, AsyncDuckDBConnection } from '@duckdb/duckdb-wasm'
-import type { DatasetSnapshot, DatasetSummary, SongRow, ThemeAggregate } from './data'
+import {
+  type ChartType,
+  type DatasetSnapshot,
+  type DatasetSummary,
+  type JudgmentStatus,
+  type SongRow,
+  THEMES,
+  type ThemeKey,
+  type ThemeShares,
+  themeSuffix,
+} from './data'
 import { createDatasetLoader } from './dataset-loader'
 import { duckDbBundle } from './duckdb-assets'
 import {
   buildAggregateQuery,
-  buildCoverageQuery,
   buildGenreQuery,
   buildRowsQuery,
+  buildSongQuery,
   buildSummaryQuery,
   type DatasetFilters,
   datasetFile,
@@ -66,14 +76,10 @@ export class SongDataset {
     return table.toArray().map((row) => toSongRow(row as Record<string, unknown>))
   }
 
-  async queryCoverage(filters: DatasetFilters): Promise<Map<number, number>> {
-    const table = await this.connection.query(buildCoverageQuery(filters))
-    const result = new Map<number, number>()
-    for (const row of table.toArray()) {
-      const r = row as Record<string, unknown>
-      result.set(Number(r.year), Number(r.total))
-    }
-    return result
+  async querySong(songId: string): Promise<SongRow | null> {
+    const table = await this.connection.query(buildSongQuery(songId))
+    const row = table.toArray()[0]
+    return row ? toSongRow(row as Record<string, unknown>) : null
   }
 
   async close(): Promise<void> {
@@ -88,49 +94,70 @@ export function getSongDataset(url: string): Promise<SongDataset> {
   return loadSongDataset(url)
 }
 
-function toAggregate(row: Record<string, unknown>): ThemeAggregate {
+function toThemeShares(row: Record<string, unknown>, prefix: string): ThemeShares {
+  return Object.fromEntries(
+    THEMES.map((theme) => [theme, Number(row[`${prefix}${themeSuffix(theme)}`] ?? 0)]),
+  ) as ThemeShares
+}
+
+function toAggregate(row: Record<string, unknown>) {
   return {
     year: Number(row.year),
-    denominator: Number(row.denominator),
-    attraction: Number(row.attraction),
-    dysfunction: Number(row.dysfunction),
-    commitment: Number(row.commitment),
-    lust: Number(row.lust),
-    other: Number(row.other),
+    classified: Number(row.classified ?? 0),
+    total: Number(row.total ?? 0),
+    prevalence: toThemeShares(row, 'prevalence'),
+    meanProbability: toThemeShares(row, 'mean'),
   }
 }
 
 function toSummary(row: Record<string, unknown> | undefined): DatasetSummary {
+  const statusCounts: Record<JudgmentStatus, number> = {
+    classified: Number(row?.classifiedCount ?? 0),
+    instrumental: Number(row?.instrumentalCount ?? 0),
+    'no-source': Number(row?.noSourceCount ?? 0),
+    'ambiguous-match': Number(row?.ambiguousMatchCount ?? 0),
+    error: Number(row?.errorCount ?? 0),
+  }
   return {
     rowCount: Number(row?.rowCount ?? 0),
     yearCount: Number(row?.yearCount ?? 0),
-    averageConfidence: Number(row?.averageConfidence ?? 0),
-    baselineCount: Number(row?.baselineCount ?? 0),
-    semanticReviewCount: Number(row?.semanticReviewCount ?? 0),
-    abstainedCount: Number(row?.abstainedCount ?? 0),
+    classifiedCount: statusCounts.classified,
+    statusCounts,
+    matchCounts: {},
+    meanWeakestProbability: Number(row?.meanWeakestProbability ?? 0),
+    labelPrevalence: toThemeShares({}, ''),
   }
 }
 
 function toSongRow(row: Record<string, unknown>): SongRow {
+  const labels: Record<string, boolean> = {}
+  const probabilities: Record<string, number> = {}
+  for (const theme of THEMES) {
+    labels[`label${themeSuffix(theme)}`] = Boolean(row[`label${themeSuffix(theme)}`])
+    probabilities[`prob${themeSuffix(theme)}`] = Number(row[`prob${themeSuffix(theme)}`] ?? 0)
+  }
   return {
     songId: String(row.songId),
     title: String(row.title),
     artist: String(row.artist),
     genre: String(row.genre),
     year: Number(row.year),
-    chartType: row.chartType as SongRow['chartType'],
+    chartType: row.chartType as ChartType,
     chartDate: String(row.chartDate),
     rank: Number(row.rank),
     weeksOnChart: Number(row.weeksOnChart),
-    themeAttraction: Number(row.themeAttraction),
-    themeDysfunction: Number(row.themeDysfunction),
-    themeCommitment: Number(row.themeCommitment),
-    themeLust: Number(row.themeLust),
-    themeOther: Number(row.themeOther),
-    confidence: Number(row.confidence),
-    classificationVersion: String(row.classificationVersion),
-    classificationStatus: row.classificationStatus as SongRow['classificationStatus'],
-    featureMethod: String(row.featureMethod),
-    provenance: String(row.provenance),
+    songScope: String(row.songScope ?? 'uncertain'),
+    tone: String(row.tone ?? 'unknown'),
+    judgmentStatus: row.judgmentStatus as JudgmentStatus,
+    matchQuality: String(row.matchQuality ?? 'none'),
+    evidenceSource: String(row.evidenceSource ?? 'none'),
+    judgmentModel: String(row.judgmentModel ?? 'none'),
+    rubricVersion: String(row.rubricVersion ?? 'unknown'),
+    weakestProbability: Number(row.weakestProbability ?? 0),
+    provenance: String(row.provenance ?? ''),
+    ...labels,
+    ...probabilities,
   }
 }
+
+export type { ThemeKey }

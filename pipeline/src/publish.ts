@@ -5,41 +5,40 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { DuckDBInstance } from '@duckdb/node-api'
-import type { SongAnalysis } from './domain'
-import { assertQuality } from './quality'
-import { assertPublicationRights } from './rights'
+import { type SongAnalysis, THEMES } from './domain'
+import { assertQuality, type DataQualityReport } from './quality'
 import {
   type DatasetManifest,
   type DatasetSummary,
   datasetSummarySchema,
   manifestSchema,
   songAnalysisSchema,
+  type ThemeName,
 } from './schema'
-import { exposureWeighted, songWeighted, type YearThemeAggregate } from './statistics'
+import { exposureWeighted, labelPrevalence, songWeighted } from './statistics'
 
 export const releaseRoot = resolve('.cache/loveless-data')
 export const manifestPath = join(releaseRoot, 'manifest.json')
 
+export type PublishOptions = {
+  rubricVersion: string
+  judgmentModel: string
+  limitations?: string[]
+  datasetVersion?: string
+  sourceMetadata?: DatasetManifest['sourceMetadata']
+  outputDirectory?: string
+}
+
 export async function publishDataset(
   rows: SongAnalysis[],
-  options: {
-    limitations?: string[]
-    datasetVersion?: string
-    sourceMetadata?: DatasetManifest['sourceMetadata']
-    outputDirectory?: string
-    rightsRecordPath?: string
-  } = {},
+  options: PublishOptions,
 ): Promise<DatasetManifest> {
   const quality = assertQuality(rows)
   if (rows.length === 0) throw new Error('Cannot publish an empty dataset')
-  if (
-    quality.classificationCounts.baseline + quality.classificationCounts['semantic-review'] ===
-    0
-  ) {
+  if (quality.classifiedCount === 0) {
     throw new Error('Cannot publish a dataset with no classified songs')
   }
   const outputDirectory = resolve(options.outputDirectory ?? releaseRoot)
-  await assertPublicationRights(Object.keys(quality.sourceCounts), options.rightsRecordPath)
 
   const datasetVersion =
     options.datasetVersion ?? `dataset-${hashRows(rows).slice(0, 16)}-${randomUUID()}`
@@ -56,16 +55,18 @@ export async function publishDataset(
   try {
     songAnalysisSchema.array().parse(rows)
     await writeParquetFile(rows, temporaryParquet)
-    const summary = buildSummaryAsset(rows, datasetVersion, generatedAt)
+    const summary = buildSummaryAsset(rows, datasetVersion, generatedAt, quality, options)
     await writeFile(temporarySummary, `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
     const manifest = manifestSchema.parse({
-      schemaVersion: 1,
+      schemaVersion: 2,
       status: 'published',
       datasetVersion,
       generatedAt,
       rowCount: rows.length,
       yearRange: quality.yearRange,
       sources: Object.keys(quality.sourceCounts).sort(),
+      rubricVersion: options.rubricVersion,
+      judgmentModel: options.judgmentModel,
       sourceMetadata: options.sourceMetadata,
       files: [
         {
@@ -85,8 +86,9 @@ export async function publishDataset(
         },
       ],
       limitations: options.limitations ?? [
-        'Chart records are source observations; songs without usable analysis evidence are explicit abstentions.',
-        'Lexical baseline scores are not human-validated semantic labels or calibrated probabilities.',
+        'Chart records are source observations; songs without usable lyric evidence are recorded with an explicit judgment status.',
+        'Theme labels are independent multi-label judgments; they do not sum to one.',
+        'Model probabilities are per-question estimates, not calibrated song-level probabilities.',
       ],
     })
     await writeFile(temporaryManifest, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
@@ -131,17 +133,20 @@ export function buildSummaryAsset(
   rows: SongAnalysis[],
   datasetVersion: string,
   generatedAt: string,
+  quality: DataQualityReport,
+  options: Pick<PublishOptions, 'rubricVersion' | 'judgmentModel'>,
 ): DatasetSummary {
+  const weekly = rows.filter((row) => row.chartType === 'weekly-hot-100')
+  const annual = annualObservations(rows)
   return datasetSummarySchema.parse({
-    schemaVersion: 1,
+    schemaVersion: 2,
     datasetVersion,
     generatedAt,
+    rubricVersion: options.rubricVersion,
+    judgmentModel: options.judgmentModel,
     chartTypes: {
-      'weekly-hot-100': buildSliceSummary(
-        rows.filter((row) => row.chartType === 'weekly-hot-100'),
-        exposureWeighted(rows),
-      ),
-      'year-end-top-100': buildSliceSummary(annualObservations(rows), songWeighted(rows)),
+      'weekly-hot-100': buildSliceSummary(weekly, exposureWeighted(rows)),
+      'annual-snapshot': buildSliceSummary(annual, songWeighted(rows)),
     },
   })
 }
@@ -190,7 +195,7 @@ export async function verifyManifestFiles(
   }
 }
 
-/** Allows a clean rights-closed checkout to validate without inventing a dataset. */
+/** Allows a checkout without a published dataset to validate without inventing one. */
 export async function assertNoReleaseArtifactsWithoutManifest(
   dataDirectory = releaseRoot,
 ): Promise<void> {
@@ -241,7 +246,7 @@ function hashRows(rows: SongAnalysis[]): string {
 
 function annualObservations(rows: SongAnalysis[]): SongAnalysis[] {
   const unique = new Map<string, SongAnalysis>()
-  for (const row of rows.filter((candidate) => candidate.chartType === 'year-end-top-100')) {
+  for (const row of rows.filter((candidate) => candidate.chartType === 'annual-snapshot')) {
     const key = `${row.year}:${row.songId}`
     const existing = unique.get(key)
     if (!existing || row.rank < existing.rank) unique.set(key, row)
@@ -249,27 +254,44 @@ function annualObservations(rows: SongAnalysis[]): SongAnalysis[] {
   return [...unique.values()]
 }
 
-function buildSliceSummary(rows: SongAnalysis[], aggregates: YearThemeAggregate[]) {
-  const classificationCounts = {
-    baseline: 0,
-    'semantic-review': 0,
-    abstained: 0,
+function buildSliceSummary(rows: SongAnalysis[], aggregates: ReturnType<typeof exposureWeighted>) {
+  const statusCounts: Record<string, number> = {
+    classified: 0,
+    instrumental: 0,
+    'no-source': 0,
+    'ambiguous-match': 0,
+    error: 0,
   }
-  for (const row of rows) classificationCounts[row.classificationStatus] += 1
-  const years = new Set(rows.map((row) => row.year))
+  const matchCounts: Record<string, number> = {
+    exact: 0,
+    'verified-search': 0,
+    ambiguous: 0,
+    none: 0,
+  }
+  let weakestTotal = 0
+  let classifiedCount = 0
+  for (const row of rows) {
+    statusCounts[row.judgmentStatus] = (statusCounts[row.judgmentStatus] ?? 0) + 1
+    matchCounts[row.matchQuality] = (matchCounts[row.matchQuality] ?? 0) + 1
+    if (row.judgmentStatus === 'classified') {
+      classifiedCount += 1
+      weakestTotal += row.weakestProbability
+    }
+  }
+  const prevalence = labelPrevalence(rows)
   return {
     aggregates,
     genres: [...new Set(rows.map((row) => row.genre))].sort(),
     summary: {
       rowCount: rows.length,
-      yearCount: years.size,
-      averageConfidence:
-        rows.length === 0
-          ? 0
-          : rows.reduce((total, row) => total + row.confidence, 0) / rows.length,
-      baselineCount: classificationCounts.baseline,
-      semanticReviewCount: classificationCounts['semantic-review'],
-      abstainedCount: classificationCounts.abstained,
+      yearCount: new Set(rows.map((row) => row.year)).size,
+      classifiedCount,
+      statusCounts,
+      matchCounts,
+      meanWeakestProbability: classifiedCount === 0 ? 0 : weakestTotal / classifiedCount,
+      labelPrevalence: Object.fromEntries(
+        THEMES.map((theme) => [theme, prevalence[theme as ThemeName]]),
+      ),
     },
   }
 }

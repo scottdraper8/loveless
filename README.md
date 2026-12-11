@@ -3,39 +3,95 @@
 Loveless is part of the projects directory at `https://projects.scottdraper.io/`.
 Open [Loveless](https://projects.scottdraper.io/loveless) to see the current data
 status, or read the [methodology and
-limitations](https://projects.scottdraper.io/loveless/methodology). When a
-dataset is published, the dashboard will show relationship-theme
-evidence for Billboard Hot 100 history.
+limitations](https://projects.scottdraper.io/loveless/methodology).
 
-## Current availability
+## What it shows
 
-There is no analytical dataset published right now. The chart ingestion path has
-no song-text lookup, so it cannot yet produce relationship-theme results. Charts
-and song details will appear after that pipeline is built and its output is
-validated. Full lyrics are not published.
+Loveless charts relationship themes in Billboard Hot 100 songs: falling for
+someone, affection, commitment, longing, conflict, breakup, loss, desire and
+sexual content. A song can carry several themes at once, and every percentage
+is shown next to the number of songs it came from.
+
+Each released song is backed by lyric evidence. Text is matched by normalised
+title and artist, and a song is judged only when the match is verified. Songs
+with no match, ambiguous matches, instrumentals and provider errors are recorded
+as unjudged, so missing evidence never turns into a theme.
+
+## What a release is
+
+A release covers either every song in the source's Hot 100 history or a
+**stratified sample** of it. A sample takes the same number of evenly spaced
+ranks from each song's best position in each year, so every year and every part
+of the chart is represented without omitting deeper chart entries. The
+limitations listed in the methodology page for each release state which case
+applies and how many songs it contains. Records outside a sample are not
+published at all.
+
+Labels come from a fixed rubric of short, closed questions applied to matched
+lyric text by a decision model. Each question is answered independently and the
+labels are assembled in code, so the shares do not sum to one and there is no
+fabricated per-song confidence. The dataset records the rubric version, the model
+name, the evidence source, the match quality and the weakest probability among
+the song's positive answers.
 
 ## How to read the dashboard
 
-When a release is available, the dashboard will offer two chart
-bases:
+Two chart bases are available:
 
-- **Year-end songs** count a song once in each year, using its best chart rank
-  for that year.
-- **Weekly chart appearances** count every week a song appears. A longer chart
-  run therefore contributes more observations.
+- **Each year's best rank** counts a song once in each year, using its best rank
+  for that year. The source publishes no official Billboard year-end chart, so
+  the interface never calls this a year-end ranking.
+- **Weekly chart appearances** count every week a song appears, so a longer chart
+  run contributes more observations.
 
-Theme shares use only observations with usable theme evidence. Records marked
-**abstained** or **unclassified** are left out of that denominator. A coverage
-view compares classified observations with the chart records in the selected
-view. An unclassified record says only that this release did not classify it; it
-does not show that lyrics are absent.
+Theme shares use judged observations as their denominator. Unjudged records are
+counted in the coverage view instead, and a percentage near a small denominator
+is shown with its judged count. A record marked unjudged says only that this
+release did not classify it; it does not show that lyrics are absent.
 
-The code's theme method is a simple word-pattern baseline for a future
-release. Its scores are exploratory signals, not human-validated meanings,
-calibrated probabilities, or a reliable description of every song. Chart sources
-can be incomplete, and song matching, ambiguous language, and missing or unclear
-evidence can affect results. The charts describe the released records; they do
-not show why a trend happened or represent every song people heard.
+The labels are structured readings of song text, not ground truth about what a
+song means. There is no human-annotated validation set for this release, so
+accuracy is unmeasured; the methodology page states what was checked instead.
+Chart sources can be incomplete, and song matching, ambiguous language, missing
+evidence and model behaviour can all affect results. The charts describe the
+released records; they do not show why a trend happened or represent every song
+people heard. Full lyrics are never published.
+
+## Building a release
+
+The pipeline is local and resumable:
+
+```sh
+pnpm pipeline:select-sample        # choose the stratified sample
+pnpm pipeline:acquire-lyrics       # fetch and verify lyric evidence into .cache
+pnpm pipeline:classify             # apply the rubric and store one judgment per song
+pnpm pipeline:evaluate             # coverage, repeatability and optional labelled-set scores
+pnpm pipeline:export-judgments     # commit-safe judgments and sample
+pnpm pipeline:build-dataset        # join evidence to chart records
+pnpm pipeline:validate             # validate the candidate
+```
+
+Lyric text stays in the ignored `.cache` directory. Committed judgments contain
+labels, probabilities, statuses and a hashed provenance fingerprint, never lyric
+text, which lets CI rebuild and validate the same release without network access
+to lyric providers.
+
+## Measuring label accuracy
+
+Accuracy is unmeasured until people label a sample. The review sheet is blind:
+it identifies each song and nothing else, never the model's labels, so the
+reviewer is not anchored on the classifier being scored.
+
+```sh
+pnpm pipeline:export-review --size 200   # writes .cache/loveless-data/review.csv
+# read .cache/song-analysis/lyrics/<songId>.txt for each row
+# set reviewed to 1 and answer every theme with 1 or 0
+pnpm pipeline:import-labels              # writes .cache/loveless-data/labels.jsonl
+pnpm pipeline:evaluate                   # per-theme precision, recall and support
+```
+
+Rows left blank are skipped; a row marked reviewed must answer every theme.
+Compare at least two independent reviewers before trusting a label.
 
 ## License and notices
 

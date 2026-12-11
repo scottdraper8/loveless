@@ -7,7 +7,6 @@ import { join } from 'node:path'
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { DuckDBInstance } from '@duckdb/node-api'
 import { manifestFilePath, releaseRoot, verifyManifestFiles } from './publish'
-import { assertPublicationRights } from './rights'
 import { type DatasetManifest, datasetSummarySchema, manifestSchema } from './schema'
 
 export const activeManifestKey = 'published/manifest.json'
@@ -34,7 +33,6 @@ export interface R2PublishAdapter {
 export interface PublishOptions {
   adapter: R2PublishAdapter
   dataDirectory?: string
-  rightsRecordPath?: string
 }
 
 /** Validates the entire local candidate before making the first adapter call. */
@@ -54,7 +52,6 @@ export async function publishLocalCandidate(options: PublishOptions): Promise<Da
     throw new Error('Candidate manifest Parquet row count does not match its dataset row count')
   }
 
-  await assertPublicationRights(manifest.sources, options.rightsRecordPath)
   await verifyManifestFiles(manifest, dataDirectory)
 
   let parquetPath = ''
@@ -162,7 +159,6 @@ export async function rollbackPublishedRelease(
   ) {
     throw new Error('Retained release must contain exactly song_analysis.parquet and summary.json')
   }
-  await assertPublicationRights(manifest.sources, options.rightsRecordPath)
 
   const current = await options.adapter.get(activeManifestKey)
   if (current) {
@@ -223,10 +219,12 @@ async function assertParquetArtifact(path: string, expectedRows: number): Promis
       'chartDate',
       'year',
       'chartType',
-      'themeAttraction',
-      'themeDysfunction',
-      'confidence',
-      'classificationStatus',
+      'judgmentStatus',
+      'matchQuality',
+      'labelAttraction',
+      'labelConflict',
+      'probAttraction',
+      'rubricVersion',
     ]) {
       if (!schema.columnNames().includes(column))
         throw new Error(`Missing Parquet column: ${column}`)
@@ -240,7 +238,7 @@ async function assertParquetArtifact(path: string, expectedRows: number): Promis
       throw new Error(`Parquet row count mismatch: ${rowCount} != ${expectedRows}`)
     }
     const classified = await connection.runAndReadAll(
-      `SELECT COUNT(*) AS classified_count FROM read_parquet('${escapedPath}') WHERE classificationStatus <> 'abstained'`,
+      `SELECT COUNT(*) AS classified_count FROM read_parquet('${escapedPath}') WHERE judgmentStatus = 'classified'`,
     )
     await classified.readAll()
     if (Number(classified.getRowObjectsJS()[0]?.classified_count) === 0) {

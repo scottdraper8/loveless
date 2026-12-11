@@ -45,8 +45,7 @@ PRODUCTION_WORKFLOWS = {
     "refresh-data.yml": {
         "job": "publish",
         "required_steps": [
-            "Require source rights record",
-            "Build rights-approved candidate",
+            "Build release candidate from committed judgments",
             "Require a generated release candidate",
             "Validate release candidate",
             "Require the production R2 bucket",
@@ -142,8 +141,7 @@ def check_production_workflow(path: Path, errors: list[str]) -> None:
         permitted_secret_step_names = {"Deploy Worker"}
     else:
         required_order = [
-            "Require source rights record",
-            "Build rights-approved candidate",
+            "Build release candidate from committed judgments",
             "Require a generated release candidate",
             "Validate release candidate",
             "Require the production R2 bucket",
@@ -151,7 +149,7 @@ def check_production_workflow(path: Path, errors: list[str]) -> None:
         ]
         positions = {name: names.index(name) for name in names}
         if any(positions.get(left, -1) >= positions.get(right, -1) for left, right in zip(required_order, required_order[1:])):
-            errors.append(".github/workflows/refresh-data.yml: rights and candidate validation must precede R2 publication")
+            errors.append(".github/workflows/refresh-data.yml: candidate validation must precede R2 publication")
         publish_step = next(
             (step for step in steps if isinstance(step, dict) and step.get("name") == required_order[-1]),
             {},

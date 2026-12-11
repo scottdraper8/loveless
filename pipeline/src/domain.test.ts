@@ -2,23 +2,44 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest'
-import { classifyLyrics, normalizeScores } from './domain'
+import { flattenAnalysis, THEMES, unavailableJudgment } from './domain'
+import { judgment, syntheticAppearances } from './fixtures'
 
-describe('theme analysis', () => {
-  it('normalizes weighted theme scores to one', () => {
-    const result = normalizeScores({ attraction: 2, dysfunction: 1 })
-    expect(Object.values(result).reduce((sum, value) => sum + value, 0)).toBeCloseTo(1)
-    expect(result.attraction).toBeCloseTo(2 / 3)
+describe('song judgments', () => {
+  it('keeps independent labels without normalising them to one', () => {
+    const row = flattenAnalysis(
+      syntheticAppearances[0]!,
+      judgment({ attraction: 0.9, conflict: 0.8, longing: 0.4 }),
+    )
+
+    expect(row.labelAttraction).toBe(true)
+    expect(row.labelConflict).toBe(true)
+    expect(row.labelLonging).toBe(true)
+    expect(row.labelCommitment).toBe(false)
+    expect(row.probAttraction).toBeCloseTo(0.9)
+    expect(row.probConflict).toBeCloseTo(0.8)
+    // Independent probabilities need not sum to one; nothing is renormalised.
+    const total = THEMES.reduce(
+      (sum, theme) =>
+        sum +
+        (row[
+          `prob${theme.replace(/(^|-)([a-z])/g, (_, __, letter) => letter.toUpperCase())}` as never
+        ] as unknown as number),
+      0,
+    )
+    expect(total).toBeCloseTo(2.1)
   })
 
-  it('identifies relationship dysfunction from lexical signals', () => {
-    const result = classifyLyrics('You lied, we fight, goodbye, and now I am alone.')
-    expect(result.scores.dysfunction).toBeGreaterThan(result.scores.commitment)
-    expect(result.confidence).toBeGreaterThan(0.45)
-  })
+  it('produces an unclassified row with no labels for missing evidence', () => {
+    const row = flattenAnalysis(
+      syntheticAppearances[0]!,
+      unavailableJudgment('no-source', 'missing-evidence:test'),
+    )
 
-  it('falls back to other when no theme signal is present', () => {
-    const result = classifyLyrics('A song about weather and a quiet road.')
-    expect(result.scores.other).toBe(1)
+    expect(row.judgmentStatus).toBe('no-source')
+    expect(row.matchQuality).toBe('none')
+    expect(row.evidenceSource).toBe('none')
+    expect(THEMES.some((theme) => row[`label${theme}` as never] as unknown as boolean)).toBe(false)
+    expect(row.provenance).toBe('missing-evidence:test')
   })
 })

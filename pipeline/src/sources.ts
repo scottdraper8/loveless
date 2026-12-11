@@ -185,7 +185,7 @@ export class CommunityJsonSource implements ChartSource {
     }
 
     const weekly = selectedCharts.flatMap((chart) => communityChartRecords(chart, 'weekly-hot-100'))
-    const annual = buildYearEndAppearances(weekly)
+    const annual = buildAnnualSnapshots(weekly)
     return {
       source: this.name,
       retrievedAt: this.now().toISOString(),
@@ -495,7 +495,7 @@ function validateCommunityHistory(
 
 function communityChartRecords(
   chart: ReturnType<typeof communityChartSchema.parse>,
-  chartType: 'weekly-hot-100' | 'year-end-top-100',
+  chartType: 'weekly-hot-100' | 'annual-snapshot',
 ): ChartAppearance[] {
   return chart.data.map((song) =>
     normalizeRecord({
@@ -512,16 +512,25 @@ function communityChartRecords(
   )
 }
 
-export function buildYearEndAppearances(weekly: readonly ChartAppearance[]): ChartAppearance[] {
-  const lastChartByYear = new Map<number, string>()
+/**
+ * Derives the `annual-snapshot` basis: one row per song per year, carrying the
+ * song's best rank that year. A year's final weekly chart would drop songs that
+ * peaked earlier and left the chart, so it is not used as the annual basis. The
+ * source publishes no official Billboard year-end chart, and this basis must
+ * never be labelled or described as one.
+ */
+export function buildAnnualSnapshots(weekly: readonly ChartAppearance[]): ChartAppearance[] {
+  const bestBySongYear = new Map<string, ChartAppearance>()
   for (const row of weekly) {
-    const existing = lastChartByYear.get(row.year)
-    if (!existing || row.chartDate > existing) lastChartByYear.set(row.year, row.chartDate)
+    const key = `${row.year}:${row.songId}`
+    const existing = bestBySongYear.get(key)
+    if (!existing || row.rank < existing.rank) bestBySongYear.set(key, row)
   }
 
-  return weekly
-    .filter((row) => lastChartByYear.get(row.year) === row.chartDate)
-    .map((row) => ({ ...row, chartType: 'year-end-top-100' as const }))
+  return [...bestBySongYear.values()].map((row) => ({
+    ...row,
+    chartType: 'annual-snapshot' as const,
+  }))
 }
 
 function sourceAgeDays(chartDate: string, now: Date): number {

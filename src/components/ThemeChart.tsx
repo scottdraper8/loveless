@@ -3,8 +3,7 @@
 
 import type { EChartsOption } from 'echarts'
 import { useMemo, useRef } from 'react'
-import type { ThemeAggregate, ThemeKey } from '~/lib/data'
-import { themeLabels } from '~/lib/data'
+import { THEMES, type ThemeAggregate, themeLabels } from '~/lib/data'
 import { EChart } from './EChart'
 
 interface ThemeChartProps {
@@ -12,8 +11,11 @@ interface ThemeChartProps {
   onYearRangeChange?: (yearMin: number, yearMax: number) => void
 }
 
+/**
+ * Themes are independent labels, so series are drawn as separate lines rather
+ * than a stacked composition that would imply the shares add up to one.
+ */
 export function ThemeChart({ data, onYearRangeChange }: Readonly<ThemeChartProps>) {
-  const themes = Object.keys(themeLabels) as ThemeKey[]
   const years = data.map((row) => row.year)
   const callbackRef = useRef(onYearRangeChange)
   callbackRef.current = onYearRangeChange
@@ -27,24 +29,23 @@ export function ThemeChart({ data, onYearRangeChange }: Readonly<ThemeChartProps
         trigger: 'axis',
         valueFormatter: (value: unknown) => `${(Number(value) * 100).toFixed(1)}%`,
       },
-      legend: { bottom: 0 },
-      grid: { left: 48, right: 20, top: 20, bottom: 72 },
+      legend: { bottom: 0, type: 'scroll' },
+      grid: { left: 48, right: 20, top: 20, bottom: 96 },
       xAxis: { type: 'category', boundaryGap: false, data: years },
       yAxis: {
         type: 'value',
         max: 1,
         axisLabel: { formatter: (value: number) => `${value * 100}%` },
       },
-      dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 30, height: 16 }],
-      series: themes.map((t) => ({
-        name: themeLabels[t],
+      dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 54, height: 16 }],
+      series: THEMES.map((theme) => ({
+        name: themeLabels[theme],
         type: 'line',
-        stack: 'theme',
         smooth: true,
         symbol: 'none',
-        areaStyle: { opacity: 0.82 },
+        lineStyle: { width: 2 },
         emphasis: { focus: 'series' },
-        data: data.map((row) => row[t]),
+        data: data.map((row) => row.prevalence[theme]),
       })),
     }),
     [data],
@@ -53,14 +54,14 @@ export function ThemeChart({ data, onYearRangeChange }: Readonly<ThemeChartProps
   const onEvents = useMemo(
     () => ({
       datazoom: (params: unknown) => {
-        const yrs = yearsRef.current
-        if (!callbackRef.current || yrs.length === 0) return
-        const p = params as { batch?: Array<{ start?: number; end?: number }> }
-        const batch = p.batch?.[0]
+        const values = yearsRef.current
+        if (!callbackRef.current || values.length === 0) return
+        const payload = params as { batch?: Array<{ start?: number; end?: number }> }
+        const batch = payload.batch?.[0]
         if (batch?.start != null && batch?.end != null) {
-          const startIdx = Math.floor((batch.start / 100) * (yrs.length - 1))
-          const endIdx = Math.ceil((batch.end / 100) * (yrs.length - 1))
-          callbackRef.current(yrs[startIdx]!, yrs[endIdx]!)
+          const startIndex = Math.floor((batch.start / 100) * (values.length - 1))
+          const endIndex = Math.ceil((batch.end / 100) * (values.length - 1))
+          callbackRef.current(values[startIndex]!, values[endIndex]!)
         }
       },
     }),
@@ -71,20 +72,21 @@ export function ThemeChart({ data, onYearRangeChange }: Readonly<ThemeChartProps
     <>
       <EChart
         option={option}
-        label="Theme prevalence by year, with a data table below"
+        label="Share of classified songs carrying each theme by year, with a data table below"
         onEvents={onEvents}
       />
       <details>
         <summary>View theme prevalence data table</summary>
         <table>
-          <caption>Theme prevalence by year</caption>
+          <caption>Share of classified observations carrying each theme, by year</caption>
           <thead>
             <tr>
               <th scope="col">Year</th>
-              <th scope="col">Observations</th>
-              {themes.map((t) => (
-                <th scope="col" key={t}>
-                  {themeLabels[t]}
+              <th scope="col">Classified</th>
+              <th scope="col">Chart records</th>
+              {THEMES.map((theme) => (
+                <th scope="col" key={theme}>
+                  {themeLabels[theme]}
                 </th>
               ))}
             </tr>
@@ -93,9 +95,12 @@ export function ThemeChart({ data, onYearRangeChange }: Readonly<ThemeChartProps
             {data.map((row) => (
               <tr key={row.year}>
                 <th scope="row">{row.year}</th>
-                <td>{row.denominator}</td>
-                {themes.map((t) => (
-                  <td key={t}>{(row[t] * 100).toFixed(1)}%</td>
+                <td>{row.classified}</td>
+                <td>{row.total}</td>
+                {THEMES.map((theme) => (
+                  <td key={theme}>
+                    {row.classified === 0 ? '—' : `${(row.prevalence[theme] * 100).toFixed(1)}%`}
+                  </td>
                 ))}
               </tr>
             ))}

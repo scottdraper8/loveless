@@ -3,6 +3,7 @@
   "files": {
     "includes": [
       "**",
+      "!.cache",
       "!dist",
       "!.output",
       "!.unstale",

@@ -1,40 +1,37 @@
 // Copyright (C) 2026 Scott Draper
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type ChartAppearance, classifyLyrics, flattenAnalysis, type SongAnalysis } from './domain'
-
-export type LyricDocument = {
-  text: string
-  provenance: string
-}
-
-export type LyricLookup = (appearance: ChartAppearance) => Promise<LyricDocument | null>
+import {
+  type ChartAppearance,
+  flattenAnalysis,
+  type SongAnalysis,
+  type SongJudgment,
+} from './domain'
 
 /**
- * Joins chart appearances to lyric evidence without dropping songs whose
- * lyrics are unavailable. Missing evidence is represented as an abstention so
- * downstream denominators and coverage remain inspectable.
+ * A judgment resolves one song. Classification is per song, not per chart
+ * appearance, so repeated appearances of the same song reuse one judgment.
+ */
+export type SongJudge = (appearance: ChartAppearance) => Promise<SongJudgment>
+
+/**
+ * Joins chart appearances to song judgments without dropping songs whose
+ * evidence is unavailable. Missing evidence becomes an explicit judgment status,
+ * so downstream coverage stays inspectable.
  */
 export async function analyzeAppearances(
   appearances: readonly ChartAppearance[],
-  lookup: LyricLookup,
+  judge: SongJudge,
 ): Promise<SongAnalysis[]> {
-  const classificationCache = new Map<
-    string,
-    { classification: ReturnType<typeof classifyLyrics>; provenance: string }
-  >()
+  const judgments = new Map<string, SongJudgment>()
   const rows: SongAnalysis[] = []
-
   for (const appearance of appearances) {
-    let cached = classificationCache.get(appearance.songId)
-    if (!cached) {
-      const document = await lookup(appearance)
-      const classification = classifyLyrics(document?.text ?? '')
-      const provenance = document?.provenance ?? `missing-lyrics:${appearance.source}`
-      cached = { classification, provenance }
-      classificationCache.set(appearance.songId, cached)
+    let judgment = judgments.get(appearance.songId)
+    if (!judgment) {
+      judgment = await judge(appearance)
+      judgments.set(appearance.songId, judgment)
     }
-    rows.push(flattenAnalysis(appearance, cached.classification, cached.provenance))
+    rows.push(flattenAnalysis(appearance, judgment))
   }
   return rows
 }

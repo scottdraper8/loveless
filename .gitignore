@@ -16,8 +16,8 @@ public/source.tar.gz
 # Test and coverage output
 coverage/
 
-# Private local release artifacts
-.cache/loveless-data/
+# Private local pipeline cache: lyric text, judgments and release artifacts
+.cache/
 
 # Environment and local overrides
 .env

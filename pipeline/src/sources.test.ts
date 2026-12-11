@@ -62,7 +62,7 @@ describe('chart source contracts', () => {
             records: [
               {
                 source: 'billboard',
-                chartType: 'year-end-top-100',
+                chartType: 'annual-snapshot',
                 chartDate: '2020-12-31',
                 year: 2020,
                 rank: 1,
@@ -94,7 +94,7 @@ describe('chart source contracts', () => {
             records: [
               {
                 source: 'untrusted-source',
-                chartType: 'year-end-top-100',
+                chartType: 'annual-snapshot',
                 chartDate: '2020-12-31',
                 year: 2020,
                 rank: 1,
@@ -169,7 +169,7 @@ describe('chart source contracts', () => {
     })
   })
 
-  it('ingests complete history and derives one year-end chart per year', async () => {
+  it('ingests complete history and derives one annual row per song per year', async () => {
     const source = new CommunityJsonSource({
       baseUrl: 'https://fixture.test/community',
       fetcher: historyFixtureFetcher(),
@@ -183,7 +183,7 @@ describe('chart source contracts', () => {
     expect(snapshot.excludedFutureDateCount).toBe(0)
     expect(snapshot.records).toHaveLength(300)
     expect(snapshot.records.filter((row) => row.chartType === 'weekly-hot-100')).toHaveLength(200)
-    expect(snapshot.records.filter((row) => row.chartType === 'year-end-top-100')).toHaveLength(100)
+    expect(snapshot.records.filter((row) => row.chartType === 'annual-snapshot')).toHaveLength(100)
 
     const cutoffSnapshot = await source.fetchHistory('2024-01-01')
     expect(cutoffSnapshot.selectedChartCount).toBe(1)

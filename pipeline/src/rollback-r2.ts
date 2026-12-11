@@ -1,7 +1,10 @@
 // Copyright (C) 2026 Scott Draper
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { loadLocalEnv } from './load-env'
 import { createR2S3Adapter, rollbackPublishedRelease } from './r2-publisher'
+
+loadLocalEnv()
 
 async function main(): Promise<void> {
   const datasetVersion = process.argv[2]
@@ -12,7 +15,6 @@ async function main(): Promise<void> {
   const secretAccessKey = requiredEnv('R2_SECRET_ACCESS_KEY')
   const manifest = await rollbackPublishedRelease({
     adapter: createR2S3Adapter({ accountId, bucketName, accessKeyId, secretAccessKey }),
-    rightsRecordPath: process.env.LOVELESS_RIGHTS_RECORD,
     datasetVersion,
   })
   process.stdout.write(`Restored dataset ${manifest.datasetVersion} (${manifest.rowCount} rows).\n`)

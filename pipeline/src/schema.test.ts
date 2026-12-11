@@ -2,39 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest'
+import { flattenAnalysis } from './domain'
+import { judgment, syntheticAppearances } from './fixtures'
 import { manifestSchema, songAnalysisSchema } from './schema'
 
-const validRow = {
-  source: 'test',
-  chartType: 'year-end-top-100',
-  chartDate: '2020-12-31',
-  year: 2020,
-  rank: 1,
-  weeksOnChart: 4,
-  songId: 'song-1',
-  title: 'A Song',
-  artist: 'An Artist',
-  genre: 'pop',
-  themeAttraction: 0.2,
-  themeDysfunction: 0.2,
-  themeCommitment: 0.4,
-  themeLust: 0.1,
-  themeOther: 0.1,
-  confidence: 0.8,
-  featureMethod: 'test',
-  classificationVersion: 'test-v1',
-  classificationStatus: 'baseline',
-  provenance: 'test-fixture',
-}
+const validRow = flattenAnalysis(
+  syntheticAppearances[0]!,
+  judgment({ attraction: 0.9, conflict: 0.6 }),
+)
 
 const validManifest = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   status: 'published',
   datasetVersion: 'dataset-test',
   generatedAt: '2026-01-01T00:00:00.000Z',
   rowCount: 1,
   yearRange: [2020, 2020],
   sources: ['test-source'],
+  rubricVersion: 'rubric-test',
+  judgmentModel: 'test-model',
   files: [
     {
       name: 'song_analysis.parquet',
@@ -48,23 +34,38 @@ const validManifest = {
 }
 
 describe('dataset schemas', () => {
-  it('accepts a valid analysis row', () => {
-    expect(songAnalysisSchema.parse(validRow)).toEqual(validRow)
+  it('accepts independent multi-label probabilities that do not sum to one', () => {
+    const parsed = songAnalysisSchema.parse(validRow)
+    expect(parsed.labelAttraction).toBe(true)
+    expect(parsed.labelConflict).toBe(true)
+    expect(parsed.probAttraction + parsed.probConflict).toBeCloseTo(1.5)
   })
 
-  it('rejects rows whose theme scores do not sum to one', () => {
-    expect(() => songAnalysisSchema.parse({ ...validRow, themeOther: 0.2 })).toThrow(
-      'Theme scores must sum to 1',
+  it('allows a judged song that carries no relationship theme', () => {
+    const parsed = songAnalysisSchema.parse({
+      ...validRow,
+      labelAttraction: false,
+      labelConflict: false,
+    })
+    expect(parsed.judgmentStatus).toBe('classified')
+    expect(parsed.labelAttraction).toBe(false)
+  })
+
+  it('rejects theme labels on an unclassified row', () => {
+    expect(() => songAnalysisSchema.parse({ ...validRow, judgmentStatus: 'no-source' })).toThrow(
+      'must not carry theme labels',
     )
   })
 
-  it('rejects invalid chart dates and ranks', () => {
+  it('rejects invalid chart dates, ranks and probabilities', () => {
     expect(() => songAnalysisSchema.parse({ ...validRow, chartDate: '2020/12/31' })).toThrow()
     expect(() => songAnalysisSchema.parse({ ...validRow, rank: 0 })).toThrow()
+    expect(() => songAnalysisSchema.parse({ ...validRow, probAttraction: 1.2 })).toThrow()
   })
 
-  it('rejects manifests without sources or release files', () => {
+  it('rejects manifests without sources, release files or rubric metadata', () => {
     expect(() => manifestSchema.parse({ ...validManifest, sources: [] })).toThrow()
     expect(() => manifestSchema.parse({ ...validManifest, files: [] })).toThrow()
+    expect(() => manifestSchema.parse({ ...validManifest, rubricVersion: '' })).toThrow()
   })
 })
