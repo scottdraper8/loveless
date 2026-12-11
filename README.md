@@ -83,15 +83,18 @@ it identifies each song and nothing else, never the model's labels, so the
 reviewer is not anchored on the classifier being scored.
 
 ```sh
-pnpm pipeline:export-review --size 200   # writes .cache/loveless-data/review.csv
-# read .cache/song-analysis/lyrics/<songId>.txt for each row
+pnpm pipeline:export-review --size 200   # writes review.csv and review-lyrics/
+# read .cache/loveless-data/review-lyrics/<songId>.txt for each row
 # set reviewed to 1 and answer every theme with 1 or 0
 pnpm pipeline:import-labels              # writes .cache/loveless-data/labels.jsonl
 pnpm pipeline:evaluate                   # per-theme precision, recall and support
 ```
 
-Rows left blank are skipped; a row marked reviewed must answer every theme.
-Compare at least two independent reviewers before trusting a label.
+Lyric text for the sampled songs is copied next to the sheet; any song the
+local cache no longer holds is acquired first. Rows left blank are skipped, and
+a row marked reviewed must answer every theme. An existing sheet with reviewed
+rows is never overwritten unless the command is run with `--force`. Compare at
+least two independent reviewers before trusting a label.
 
 ## License and notices
 
