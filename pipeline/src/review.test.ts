@@ -4,7 +4,13 @@
 import { describe, expect, it } from 'vitest'
 import type { SongJudgment } from './domain'
 import { judgment } from './fixtures'
-import { buildReviewSheet, parseReviewSheet, reviewHeader } from './review'
+import {
+  buildReviewSheet,
+  hasReviewedRows,
+  parseReviewSheet,
+  reviewHeader,
+  selectReviewSongs,
+} from './review'
 import type { SongSample } from './sample'
 
 const song = (songId: string, title = songId): SongSample => ({
@@ -46,6 +52,32 @@ describe('review sheet', () => {
     expect(sheet).toContain(',a,')
     expect(sheet).toContain(',b,')
     expect(sheet).not.toContain(',c,')
+  })
+
+  it('selects the same songs for the sheet and for its lyric text', () => {
+    const songs = [song('a'), song('b'), song('c')]
+    const chosen = selectReviewSongs({ songs, judgments, size: 2, seed: 7 })
+    const rows = buildReviewSheet({ songs, judgments, size: 2, seed: 7 })
+      .trim()
+      .split('\n')
+      .slice(1)
+      .map((row) => row.split(',')[0])
+
+    // Copied lyric files are keyed by songId, so a mismatch would hand a
+    // reviewer the text of a song that is not on the sheet.
+    expect(rows).toEqual(chosen.map((entry) => entry.songId))
+  })
+
+  it('detects reviewer work without mistaking a comma in a title for an answer', () => {
+    const blank = [reviewHeader.join(','), 'a,"Title, with comma",Artist,1999,,,,,,,,,,,'].join(
+      '\n',
+    )
+    const answered = [reviewHeader.join(','), 'a,Title,Artist,1999,1,1,0,0,0,0,0,0,0,0,0'].join(
+      '\n',
+    )
+
+    expect(hasReviewedRows(blank)).toBe(false)
+    expect(hasReviewedRows(answered)).toBe(true)
   })
 
   it('round-trips reviewed answers and ignores unreviewed rows', () => {

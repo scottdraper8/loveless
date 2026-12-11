@@ -16,13 +16,16 @@ type ReviewInput = {
 }
 
 /**
- * Deterministic spreadsheet of classified songs for human review. The sheet is
- * blind: it never contains model labels or probabilities, only the song
- * identity, so reviewers cannot anchor on the classifier they are scoring.
- * Lyric text is not written here either; reviewers read it from the ignored
- * lyric cache by songId.
+ * Deterministic selection of classified songs for human review. The same songs
+ * feed both the sheet and the copied lyric text, so a reviewer always has the
+ * evidence for every row.
  */
-export function buildReviewSheet({ songs, judgments, size, seed = 20261209 }: ReviewInput): string {
+export function selectReviewSongs({
+  songs,
+  judgments,
+  size,
+  seed = 20261209,
+}: ReviewInput): SongSample[] {
   if (!Number.isInteger(size) || size < 1) throw new Error('Review size must be a positive integer')
   const judged = songs.filter((song) => judgments.get(song.songId)?.status === 'classified')
   const ordered = [...judged].sort((left, right) => left.songId.localeCompare(right.songId))
@@ -33,7 +36,18 @@ export function buildReviewSheet({ songs, judgments, size, seed = 20261209 }: Re
     ordered[index] = ordered[swap]!
     ordered[swap] = held
   }
-  const chosen = ordered.slice(0, Math.min(size, ordered.length))
+  return ordered.slice(0, Math.min(size, ordered.length))
+}
+
+/**
+ * Deterministic spreadsheet of classified songs for human review. The sheet is
+ * blind: it never contains model labels or probabilities, only the song
+ * identity, so reviewers cannot anchor on the classifier they are scoring.
+ * Lyric text is not written here either; it is copied beside the sheet from the
+ * ignored lyric cache by songId.
+ */
+export function buildReviewSheet(input: ReviewInput): string {
+  const chosen = selectReviewSongs(input)
   const lines = [reviewHeader.map(csvCell).join(',')]
   for (const song of chosen) {
     lines.push(
@@ -84,6 +98,20 @@ export function parseReviewSheet(text: string): ReviewLabels[] {
     labeled.push({ songId, themes })
   }
   return labeled
+}
+
+/**
+ * True when a sheet already holds reviewer answers. Re-exporting a filled sheet
+ * would erase human work, so the export refuses unless forced. Parsing the CSV
+ * properly matters here: titles routinely contain commas and quotes.
+ */
+export function hasReviewedRows(text: string): boolean {
+  const rows = parseCsv(text)
+  if (rows.length === 0) return false
+  const header = rows[0]!.map((cell) => cell.trim())
+  const reviewedColumn = header.indexOf('reviewed')
+  if (reviewedColumn === -1) return false
+  return rows.slice(1).some((row) => (row[reviewedColumn] ?? '').trim() !== '')
 }
 
 /** Minimal RFC 4180 parser: quoted cells may contain commas, quotes and newlines. */

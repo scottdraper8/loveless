@@ -21,7 +21,7 @@ import {
 } from './publish'
 import { assertQuality } from './quality'
 import { readRepoReleaseInputs, writeRepoReleaseInputs } from './release-inputs'
-import { buildReviewSheet, parseReviewSheet } from './review'
+import { buildReviewSheet, hasReviewedRows, parseReviewSheet, selectReviewSongs } from './review'
 import { labelThreshold, rubricVersion } from './rubric'
 import { type SongSample, stratifiedSample } from './sample'
 import { CommunityJsonSource } from './sources'
@@ -33,6 +33,8 @@ const dataRoot = resolve('.cache/loveless-data')
 const samplePath = join(dataRoot, 'sample.json')
 const labeledPath = join(dataRoot, 'labels.jsonl')
 const reviewPath = join(dataRoot, 'review.csv')
+const reviewLyricsPath = join(dataRoot, 'review-lyrics')
+const lyricCachePath = resolve('.cache/song-analysis/lyrics')
 
 type SampleDocument = {
   generatedAt: string
@@ -350,21 +352,91 @@ async function evaluate(): Promise<void> {
   )
 }
 
+async function exists(path: string): Promise<boolean> {
+  try {
+    await access(path)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Copies review lyric text beside the sheet, acquiring any song the local cache
+ * no longer holds. Reviewers get the evidence with the sheet even on a fresh
+ * clone whose cache was cleared.
+ */
+async function copyReviewLyrics(songs: readonly SongSample[]): Promise<number> {
+  await mkdir(reviewLyricsPath, { recursive: true })
+  let copied = 0
+  const missing: SongSample[] = []
+  for (const song of songs) {
+    if (await exists(join(reviewLyricsPath, `${song.songId}.txt`))) {
+      copied += 1
+      continue
+    }
+    try {
+      await copyFile(
+        join(lyricCachePath, `${song.songId}.txt`),
+        join(reviewLyricsPath, `${song.songId}.txt`),
+      )
+      copied += 1
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      missing.push(song)
+    }
+  }
+  if (missing.length > 0) {
+    console.log(`Acquiring lyric text for ${missing.length} review songs...`)
+    const library = await LyricLibrary.open()
+    const summary = await library.acquire(missing)
+    console.log(JSON.stringify({ acquired: summary.counts, errors: summary.errors.slice(0, 5) }))
+    for (const song of missing) {
+      try {
+        await copyFile(
+          join(lyricCachePath, `${song.songId}.txt`),
+          join(reviewLyricsPath, `${song.songId}.txt`),
+        )
+        copied += 1
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      }
+    }
+  }
+  return copied
+}
+
 async function exportReview(): Promise<void> {
   const size = Math.floor(numberFlag('--size', 200))
+  if (!process.argv.includes('--force')) {
+    const existing = await readFile(reviewPath, 'utf8').catch(() => '')
+    if (hasReviewedRows(existing)) {
+      throw new Error(
+        `${reviewPath} already has reviewed rows. Re-exporting would erase them; ` +
+          'move the file aside or pass --force to replace it.',
+      )
+    }
+  }
   const document = await loadSample()
   const judgments = new Map<string, SongJudgment>()
   for (const song of document.songs) {
     const judgment = await readJudgment(song.songId)
     if (judgment) judgments.set(song.songId, judgment)
   }
-  const sheet = buildReviewSheet({ songs: document.songs, judgments, size })
-  await writeFile(reviewPath, sheet, 'utf8')
-  const rows = sheet.trim().split('\n').length - 1
+  const chosen = selectReviewSongs({ songs: document.songs, judgments, size })
+  await writeFile(reviewPath, buildReviewSheet({ songs: document.songs, judgments, size }), 'utf8')
+  const withText = await copyReviewLyrics(chosen)
   console.log(
-    `Wrote ${rows} songs to ${reviewPath}. Read each song's lyrics in .cache/song-analysis/lyrics, ` +
-      'set reviewed to 1 and answer every theme with 1 or 0, then run pnpm pipeline:import-labels.',
+    `Wrote ${chosen.length} songs to ${reviewPath} and ${withText} lyric texts to ${reviewLyricsPath}. ` +
+      'For each row, read its lyric text, set reviewed to 1 and answer every theme with 1 or 0, ' +
+      'then run pnpm pipeline:import-labels.',
   )
+  if (withText < chosen.length) {
+    console.log(
+      `${chosen.length - withText} rows have no lyric text and cannot be reviewed; ` +
+        'leave them blank.',
+    )
+  }
 }
 
 async function importLabels(): Promise<void> {
